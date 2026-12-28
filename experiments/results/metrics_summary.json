@@ -1,0 +1,135 @@
+{
+  "source_csv": "experiments/results/pilot_results.csv",
+  "trials_in_csv": 210,
+  "conclusive_trials": 210,
+  "inconclusive_trials": 0,
+  "error_trials": 0,
+  "confusion_matrix": {
+    "TP": 180,
+    "TN": 30,
+    "FP": 0,
+    "FN": 0
+  },
+  "classification_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall_tpr": 1.0,
+    "specificity_tnr": 1.0,
+    "fpr": 0.0,
+    "f1_score": 1.0,
+    "mcc": 1.0
+  },
+  "wilson_95_confidence_intervals": {
+    "accuracy": {
+      "lower": 0.9820359492407167,
+      "upper": 1.0,
+      "successes": 210,
+      "trials": 210,
+      "confidence_level": 0.95,
+      "method": "Wilson score"
+    },
+    "recall_tpr": {
+      "lower": 0.9791045020783868,
+      "upper": 1.0,
+      "successes": 180,
+      "trials": 180,
+      "confidence_level": 0.95,
+      "method": "Wilson score"
+    },
+    "specificity_tnr": {
+      "lower": 0.8864866068260312,
+      "upper": 0.9999999999999999,
+      "successes": 30,
+      "trials": 30,
+      "confidence_level": 0.95,
+      "method": "Wilson score"
+    },
+    "fpr": {
+      "lower": 0.0,
+      "upper": 0.11351339317396876,
+      "successes": 0,
+      "trials": 30,
+      "confidence_level": 0.95,
+      "method": "Wilson score"
+    }
+  },
+  "segment_localization": {
+    "eligible_trials": 210,
+    "exact_match_trials": 150,
+    "exact_match_accuracy": 0.7142857142857143,
+    "exact_match_wilson_95": {
+      "lower": 0.6497654334710847,
+      "upper": 0.7711071162035081,
+      "successes": 150,
+      "trials": 210,
+      "confidence_level": 0.95,
+      "method": "Wilson score"
+    },
+    "matched_segments": 210,
+    "expected_segments": 210,
+    "detected_segments": 300,
+    "segment_precision": 0.7,
+    "segment_recall": 1.0
+  },
+  "latency_ms": {
+    "overall": {
+      "count": 210,
+      "mean_ms": 8672.4392,
+      "median_ms": 8664.4945,
+      "standard_deviation_ms": 63.93903438745378,
+      "standard_deviation_method": "sample standard deviation"
+    },
+    "by_attack_type": {
+      "bit_flip": {
+        "count": 30,
+        "mean_ms": 8668.957766666666,
+        "median_ms": 8659.467499999999,
+        "standard_deviation_ms": 41.86643393203025,
+        "standard_deviation_method": "sample standard deviation"
+      },
+      "control": {
+        "count": 30,
+        "mean_ms": 8700.972566666667,
+        "median_ms": 8679.3775,
+        "standard_deviation_ms": 136.09023155161157,
+        "standard_deviation_method": "sample standard deviation"
+      },
+      "file_truncation": {
+        "count": 30,
+        "mean_ms": 8667.026366666667,
+        "median_ms": 8671.0835,
+        "standard_deviation_ms": 34.58452213155211,
+        "standard_deviation_method": "sample standard deviation"
+      },
+      "metadata_tampering": {
+        "count": 30,
+        "mean_ms": 8668.938166666667,
+        "median_ms": 8655.655,
+        "standard_deviation_ms": 47.15439680606329,
+        "standard_deviation_method": "sample standard deviation"
+      },
+      "sequence_permutation": {
+        "count": 30,
+        "mean_ms": 8660.2397,
+        "median_ms": 8662.297999999999,
+        "standard_deviation_ms": 34.60387595805842,
+        "standard_deviation_method": "sample standard deviation"
+      },
+      "spatial_replacement": {
+        "count": 30,
+        "mean_ms": 8667.509566666668,
+        "median_ms": 8657.972,
+        "standard_deviation_ms": 36.92047432138568,
+        "standard_deviation_method": "sample standard deviation"
+      },
+      "temporal_deletion": {
+        "count": 30,
+        "mean_ms": 8673.430266666666,
+        "median_ms": 8667.114,
+        "standard_deviation_ms": 46.1718559244983,
+        "standard_deviation_method": "sample standard deviation"
+      }
+    }
+  },
+  "latency_note": "pilot_results.csv stores summed per-trial latency_ms; per-phase read/write latency is not recorded."
+}

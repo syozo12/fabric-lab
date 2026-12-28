@@ -1,0 +1,74 @@
+{
+  "evidence_id": "VIRAT_S_000207_00_000000_000045_b2dfb171",
+  "segment_count": 5,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 300,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.0,
+      "file": "experiments/segments/VIRAT_S_000207_00_000000_000045_b2dfb171_10s/segment_0001.mp4",
+      "file_size_bytes": 4645951,
+      "segment_id": "VIRAT_S_000207_00_000000_000045_b2dfb171_S0001",
+      "segment_number": 1,
+      "sha256_hash": "32283e27f272f1a1e191fa66ac135b6f149d6b917910be70718ce70b0407d4ff",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.0,
+      "file": "experiments/segments/VIRAT_S_000207_00_000000_000045_b2dfb171_10s/segment_0002.mp4",
+      "file_size_bytes": 5037485,
+      "segment_id": "VIRAT_S_000207_00_000000_000045_b2dfb171_S0002",
+      "segment_number": 2,
+      "sha256_hash": "3b353a27fe2a4738ed7c68d15a5c3829bb2677c51147256789a5c5d488b71cba",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 10.0,
+      "file": "experiments/segments/VIRAT_S_000207_00_000000_000045_b2dfb171_10s/segment_0003.mp4",
+      "file_size_bytes": 4859647,
+      "segment_id": "VIRAT_S_000207_00_000000_000045_b2dfb171_S0003",
+      "segment_number": 3,
+      "sha256_hash": "84be0bbd190a6e08471a69e46645b8409ae2f18fb6c89d601135cefc19dddb60",
+      "start_time_seconds": 20
+    },
+    {
+      "duration_seconds": 10.0,
+      "file": "experiments/segments/VIRAT_S_000207_00_000000_000045_b2dfb171_10s/segment_0004.mp4",
+      "file_size_bytes": 4582072,
+      "segment_id": "VIRAT_S_000207_00_000000_000045_b2dfb171_S0004",
+      "segment_number": 4,
+      "sha256_hash": "2d0e3add173c2c5d2d36419d088f9043b2d044c0418e2a88e0511596eab7e4b7",
+      "start_time_seconds": 30
+    },
+    {
+      "duration_seconds": 5.0,
+      "file": "experiments/segments/VIRAT_S_000207_00_000000_000045_b2dfb171_10s/segment_0005.mp4",
+      "file_size_bytes": 2279426,
+      "segment_id": "VIRAT_S_000207_00_000000_000045_b2dfb171_S0005",
+      "segment_number": 5,
+      "sha256_hash": "9fcafa43a0a1e9a980df92fed2234ae7cb52c34285e81e8599b24b7dd7ad291c",
+      "start_time_seconds": 40
+    }
+  ],
+  "source": {
+    "bitrate_bps": 8450616,
+    "codec": "mpeg4",
+    "duration_seconds": 45.0,
+    "file_size_bytes": 47534720,
+    "filename": "VIRAT_S_000207_00_000000_000045.mp4",
+    "fps": 30.0,
+    "fps_fraction": "30",
+    "relative_path": "VIRAT_S_000207_00_000000_000045.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "cc0fa4f6aa69bfc6b2098fef7b32b3b05cddd9f01a1bb9de1f62297ef656a30b"
+  }
+}

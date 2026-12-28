@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010003_07_000608_000636_e368a709",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_07_000608_000636_e368a709_10s/segment_0001.mp4",
+      "file_size_bytes": 1082364,
+      "segment_id": "VIRAT_S_010003_07_000608_000636_e368a709_S0001",
+      "segment_number": 1,
+      "sha256_hash": "2ccebd26f00843261affc30c4991e3b26032e86645c420d60bd6afd82e31bc93",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_07_000608_000636_e368a709_10s/segment_0002.mp4",
+      "file_size_bytes": 1342971,
+      "segment_id": "VIRAT_S_010003_07_000608_000636_e368a709_S0002",
+      "segment_number": 2,
+      "sha256_hash": "e15c392e0d8d283829b2de13becc928ed10f7ed0af99cf3754cc5d0fe27c7791",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 0.625782,
+      "file": "experiments/segments/VIRAT_S_010003_07_000608_000636_e368a709_10s/segment_0003.mp4",
+      "file_size_bytes": 267056,
+      "segment_id": "VIRAT_S_010003_07_000608_000636_e368a709_S0003",
+      "segment_number": 3,
+      "sha256_hash": "e2a62e701dd234881463988d886864d198c9f776a5f0cc0fcfae6e3d46d810a1",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 626938,
+    "codec": "h264",
+    "duration_seconds": 20.650814,
+    "file_size_bytes": 1618350,
+    "filename": "VIRAT_S_010003_07_000608_000636.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010003_07_000608_000636.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "154aa82e4bc10efb16025fb251a287be3e0108f1e2877173b6cc5bda5106210e"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010002_02_000174_000204_715008c5",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010002_02_000174_000204_715008c5_10s/segment_0001.mp4",
+      "file_size_bytes": 2370721,
+      "segment_id": "VIRAT_S_010002_02_000174_000204_715008c5_S0001",
+      "segment_number": 1,
+      "sha256_hash": "576bf4d88684c1620be343f9148c24f7a85687e703b61f5db25776bde81349c2",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010002_02_000174_000204_715008c5_10s/segment_0002.mp4",
+      "file_size_bytes": 2297585,
+      "segment_id": "VIRAT_S_010002_02_000174_000204_715008c5_S0002",
+      "segment_number": 2,
+      "sha256_hash": "1f393bb52faf339fef5f207f39c8b645b8035c3d8d78dfe8a6866136eb80d554",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 6.67501,
+      "file": "experiments/segments/VIRAT_S_010002_02_000174_000204_715008c5_10s/segment_0003.mp4",
+      "file_size_bytes": 1688401,
+      "segment_id": "VIRAT_S_010002_02_000174_000204_715008c5_S0003",
+      "segment_number": 3,
+      "sha256_hash": "17e66a8e3c971d429590e950e2a3f9e2d3aabec77bf471b999ab8df4bca38047",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 1479070,
+    "codec": "h264",
+    "duration_seconds": 26.700042,
+    "file_size_bytes": 4936405,
+    "filename": "VIRAT_S_010002_02_000174_000204.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010002_02_000174_000204.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "eab706d216a1c219fb2585ca8c6820f645fe9944885eb5fa9ada6ab7f7fb5e61"
+  }
+}

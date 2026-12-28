@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010003_11_000956_000982_1c397674",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_11_000956_000982_1c397674_10s/segment_0001.mp4",
+      "file_size_bytes": 1144275,
+      "segment_id": "VIRAT_S_010003_11_000956_000982_1c397674_S0001",
+      "segment_number": 1,
+      "sha256_hash": "ddae61d147d18c2955bf2feaf8c9b151fa3d673389304937d8f6fa87615f44b6",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_11_000956_000982_1c397674_10s/segment_0002.mp4",
+      "file_size_bytes": 2029455,
+      "segment_id": "VIRAT_S_010003_11_000956_000982_1c397674_S0002",
+      "segment_number": 2,
+      "sha256_hash": "fc943daf881aba575ce8de31b3b7dbb824ccc755eac0b78fa2342349a2bd7029",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 2.46141,
+      "file": "experiments/segments/VIRAT_S_010003_11_000956_000982_1c397674_10s/segment_0003.mp4",
+      "file_size_bytes": 722288,
+      "segment_id": "VIRAT_S_010003_11_000956_000982_1c397674_S0003",
+      "segment_number": 3,
+      "sha256_hash": "57ff43669b59ffd231777b71a2cc2c8290659027ee1eef4a20fa2f3556ba0f69",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 637341,
+    "codec": "h264",
+    "duration_seconds": 22.486441,
+    "file_size_bytes": 1791442,
+    "filename": "VIRAT_S_010003_11_000956_000982.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010003_11_000956_000982.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "6cf7b4bc9fee711d4082ff04de3cc5ca32eb0eec8ba14da879f345edfb420dc5"
+  }
+}

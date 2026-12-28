@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010005_04_000299_000323_7c9285a2",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010005_04_000299_000323_7c9285a2_10s/segment_0001.mp4",
+      "file_size_bytes": 1252272,
+      "segment_id": "VIRAT_S_010005_04_000299_000323_7c9285a2_S0001",
+      "segment_number": 1,
+      "sha256_hash": "045e427b828b6828d6e3287f2ad9a22b606d2bba4b7902e923e856e341956f97",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010005_04_000299_000323_7c9285a2_10s/segment_0002.mp4",
+      "file_size_bytes": 1897572,
+      "segment_id": "VIRAT_S_010005_04_000299_000323_7c9285a2_S0002",
+      "segment_number": 2,
+      "sha256_hash": "3852f4bba43b205006c606c1b240b6ce09d0c4c0592e1049e0e280d6e13e9c60",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 0.542345,
+      "file": "experiments/segments/VIRAT_S_010005_04_000299_000323_7c9285a2_10s/segment_0003.mp4",
+      "file_size_bytes": 281398,
+      "segment_id": "VIRAT_S_010005_04_000299_000323_7c9285a2_S0003",
+      "segment_number": 3,
+      "sha256_hash": "3d226786722efd91037796dc368de9319613c658290c91f09fd5f50b7307c52b",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 941696,
+    "codec": "h264",
+    "duration_seconds": 20.567376,
+    "file_size_bytes": 2421029,
+    "filename": "VIRAT_S_010005_04_000299_000323.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010005_04_000299_000323.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "f1eb3330846c147ab85e503045028cee95e7e72853d0e670caa74012dc915e39"
+  }
+}

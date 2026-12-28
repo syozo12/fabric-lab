@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010003_05_000499_000523_cda8ffd7",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_05_000499_000523_cda8ffd7_10s/segment_0001.mp4",
+      "file_size_bytes": 1112603,
+      "segment_id": "VIRAT_S_010003_05_000499_000523_cda8ffd7_S0001",
+      "segment_number": 1,
+      "sha256_hash": "23b974fc05593d3f3eb882bab0d50152d4ba429b8d8a8eb52f997b8db91e1611",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_05_000499_000523_cda8ffd7_10s/segment_0002.mp4",
+      "file_size_bytes": 1721446,
+      "segment_id": "VIRAT_S_010003_05_000499_000523_cda8ffd7_S0002",
+      "segment_number": 2,
+      "sha256_hash": "fb108913359be918de6764ef8c1b7c1472f11f4d858f85021b7640f61709ae51",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 2.377972,
+      "file": "experiments/segments/VIRAT_S_010003_05_000499_000523_cda8ffd7_10s/segment_0003.mp4",
+      "file_size_bytes": 739962,
+      "segment_id": "VIRAT_S_010003_05_000499_000523_cda8ffd7_S0003",
+      "segment_number": 3,
+      "sha256_hash": "0ef7b1d9349a6da51bdcd8ba5e58e5088da759a6b262bff6c3b6678c84674b00",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 896187,
+    "codec": "h264",
+    "duration_seconds": 22.403004,
+    "file_size_bytes": 2509661,
+    "filename": "VIRAT_S_010003_05_000499_000523.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010003_05_000499_000523.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "a7d47ba39bd6c55e02e03b0a7a7e954095b4fc0d3de595d5937fa17b62bcfb24"
+  }
+}

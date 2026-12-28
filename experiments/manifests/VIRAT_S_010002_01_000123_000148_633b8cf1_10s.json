@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010002_01_000123_000148_633b8cf1",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010002_01_000123_000148_633b8cf1_10s/segment_0001.mp4",
+      "file_size_bytes": 2273576,
+      "segment_id": "VIRAT_S_010002_01_000123_000148_633b8cf1_S0001",
+      "segment_number": 1,
+      "sha256_hash": "1ead4108750e9fdae883efc4b6dbe885401579ff8fc2437c797e95772b3261a5",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010002_01_000123_000148_633b8cf1_10s/segment_0002.mp4",
+      "file_size_bytes": 2515842,
+      "segment_id": "VIRAT_S_010002_01_000123_000148_633b8cf1_S0002",
+      "segment_number": 2,
+      "sha256_hash": "103351b1400d98980120b4fab8fd9959097e0c61848cf7177fcde77cbda5658c",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 2.836879,
+      "file": "experiments/segments/VIRAT_S_010002_01_000123_000148_633b8cf1_10s/segment_0003.mp4",
+      "file_size_bytes": 1014487,
+      "segment_id": "VIRAT_S_010002_01_000123_000148_633b8cf1_S0003",
+      "segment_number": 3,
+      "sha256_hash": "87bb164ce634f2a5839cb80db357f0d2a0286e5f52507d02f383805f6f75f1ee",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 1540939,
+    "codec": "h264",
+    "duration_seconds": 22.861911,
+    "file_size_bytes": 4403603,
+    "filename": "VIRAT_S_010002_01_000123_000148.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010002_01_000123_000148.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "34a2ff5e5153f46c1543a7600a8d628bd685698aded89b8bef478d08eae0e7aa"
+  }
+}

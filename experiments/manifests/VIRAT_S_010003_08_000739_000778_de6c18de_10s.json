@@ -1,0 +1,65 @@
+{
+  "evidence_id": "VIRAT_S_010003_08_000739_000778_de6c18de",
+  "segment_count": 4,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_08_000739_000778_de6c18de_10s/segment_0001.mp4",
+      "file_size_bytes": 1031495,
+      "segment_id": "VIRAT_S_010003_08_000739_000778_de6c18de_S0001",
+      "segment_number": 1,
+      "sha256_hash": "933dfb792d8b3f608d56ff769cd7cdfb7d219b768f2e85da69f063ce610fa679",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_08_000739_000778_de6c18de_10s/segment_0002.mp4",
+      "file_size_bytes": 1180081,
+      "segment_id": "VIRAT_S_010003_08_000739_000778_de6c18de_S0002",
+      "segment_number": 2,
+      "sha256_hash": "b30bb8c44455dd8d29c05181e7985ff0cea12f7be49d2198a5de8e1dc32a5c02",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_08_000739_000778_de6c18de_10s/segment_0003.mp4",
+      "file_size_bytes": 1451173,
+      "segment_id": "VIRAT_S_010003_08_000739_000778_de6c18de_S0003",
+      "segment_number": 3,
+      "sha256_hash": "f69629b059897dd6def25abd5e9540d28e997987bcfead6ebe46acea1da23e7c",
+      "start_time_seconds": 20
+    },
+    {
+      "duration_seconds": 7.467668,
+      "file": "experiments/segments/VIRAT_S_010003_08_000739_000778_de6c18de_10s/segment_0004.mp4",
+      "file_size_bytes": 1097350,
+      "segment_id": "VIRAT_S_010003_08_000739_000778_de6c18de_S0004",
+      "segment_number": 4,
+      "sha256_hash": "b77a4220d4536001f53a4362301b546bfb99f903a80cfb124c4e34389a772ed8",
+      "start_time_seconds": 30
+    }
+  ],
+  "source": {
+    "bitrate_bps": 633734,
+    "codec": "h264",
+    "duration_seconds": 37.505215,
+    "file_size_bytes": 2971042,
+    "filename": "VIRAT_S_010003_08_000739_000778.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010003_08_000739_000778.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "9426a479003e0ce5f3dfb7cbb76743531b3f81e2df4f4acf6d2b65c942f1699b"
+  }
+}

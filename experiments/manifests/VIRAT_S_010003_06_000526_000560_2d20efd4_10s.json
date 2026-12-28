@@ -1,0 +1,56 @@
+{
+  "evidence_id": "VIRAT_S_010003_06_000526_000560_2d20efd4",
+  "segment_count": 3,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_06_000526_000560_2d20efd4_10s/segment_0001.mp4",
+      "file_size_bytes": 1616760,
+      "segment_id": "VIRAT_S_010003_06_000526_000560_2d20efd4_S0001",
+      "segment_number": 1,
+      "sha256_hash": "f6f267f4e999a41ac1714ff5df9910b17357cd10ce0bd55d1fc5eba3011bace8",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010003_06_000526_000560_2d20efd4_10s/segment_0002.mp4",
+      "file_size_bytes": 1912867,
+      "segment_id": "VIRAT_S_010003_06_000526_000560_2d20efd4_S0002",
+      "segment_number": 2,
+      "sha256_hash": "a1567018982a3f79f492102eefabdd245dd0fc5268108fab42864d5407c4364c",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 8.09345,
+      "file": "experiments/segments/VIRAT_S_010003_06_000526_000560_2d20efd4_10s/segment_0003.mp4",
+      "file_size_bytes": 1500023,
+      "segment_id": "VIRAT_S_010003_06_000526_000560_2d20efd4_S0003",
+      "segment_number": 3,
+      "sha256_hash": "dc88f237634a533b538b20585d88e32180d4e3f6a665a6140e590cfe0b3605cc",
+      "start_time_seconds": 20
+    }
+  ],
+  "source": {
+    "bitrate_bps": 1060573,
+    "codec": "h264",
+    "duration_seconds": 28.118481,
+    "file_size_bytes": 3727716,
+    "filename": "VIRAT_S_010003_06_000526_000560.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010003_06_000526_000560.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "b05416545213f2c8119fe9aa79ea82924edfcd00ebf15666fe597ab94e6f01b1"
+  }
+}

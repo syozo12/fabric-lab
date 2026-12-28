@@ -1,0 +1,101 @@
+{
+  "evidence_id": "VIRAT_S_010000_05_000638_000718_77ddc431",
+  "segment_count": 8,
+  "segmentation": {
+    "crf": 18,
+    "force_key_frames": "expr:gte(t,n_forced*10)",
+    "fps_mode": "cfr",
+    "gop_frames": 240,
+    "preset": "medium",
+    "sc_threshold": 0,
+    "segment_duration_seconds": 10,
+    "threads": 1,
+    "video_codec": "libx264"
+  },
+  "segments": [
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0001.mp4",
+      "file_size_bytes": 2436788,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0001",
+      "segment_number": 1,
+      "sha256_hash": "f4d3e13324e318440b7c4a514a877d9f822f0d5d86e6b5940b43e1e5c6cd9dad",
+      "start_time_seconds": 0
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0002.mp4",
+      "file_size_bytes": 2363258,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0002",
+      "segment_number": 2,
+      "sha256_hash": "8f7c856b997c94863020860c4114675f1624df484cf5b5c24019a6a42e7c072a",
+      "start_time_seconds": 10
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0003.mp4",
+      "file_size_bytes": 2244607,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0003",
+      "segment_number": 3,
+      "sha256_hash": "9855c6ae6a12b928d1d27bc9159f255ebb12d33d008aef2df22d6488f973c0f5",
+      "start_time_seconds": 20
+    },
+    {
+      "duration_seconds": 9.970797,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0004.mp4",
+      "file_size_bytes": 2314802,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0004",
+      "segment_number": 4,
+      "sha256_hash": "bb2659d02fe5c02dd0e92e274e06e29fb36ee4b6a7dd51e20dd037191dd18c7a",
+      "start_time_seconds": 30
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0005.mp4",
+      "file_size_bytes": 2521466,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0005",
+      "segment_number": 5,
+      "sha256_hash": "6d778ce7d453e3c51d90ffd45fb2709c08a113abe2320fe282c72e3633bf8e8f",
+      "start_time_seconds": 40
+    },
+    {
+      "duration_seconds": 10.012516,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0006.mp4",
+      "file_size_bytes": 2439626,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0006",
+      "segment_number": 6,
+      "sha256_hash": "e4dc857e97d2093c6beb847ebbfe9260d13b3a7b9abaa7d0fa720d9b935885be",
+      "start_time_seconds": 50
+    },
+    {
+      "duration_seconds": 9.970797,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0007.mp4",
+      "file_size_bytes": 2385968,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0007",
+      "segment_number": 7,
+      "sha256_hash": "c458858c3a4afb30e31b7bafdcef00e550dec4ca5e02654dc8357feb7c218156",
+      "start_time_seconds": 60
+    },
+    {
+      "duration_seconds": 1.376721,
+      "file": "experiments/segments/VIRAT_S_010000_05_000638_000718_77ddc431_10s/segment_0008.mp4",
+      "file_size_bytes": 492173,
+      "segment_id": "VIRAT_S_010000_05_000638_000718_77ddc431_S0008",
+      "segment_number": 8,
+      "sha256_hash": "0c706ede5ffd6bdc5a43ed821a6cb367364f6f162cdbad41721d8a55b92b9615",
+      "start_time_seconds": 70
+    }
+  ],
+  "source": {
+    "bitrate_bps": 1494540,
+    "codec": "h264",
+    "duration_seconds": 71.380893,
+    "file_size_bytes": 13335200,
+    "filename": "VIRAT_S_010000_05_000638_000718.mp4",
+    "fps": 23.97,
+    "fps_fraction": "2397/100",
+    "relative_path": "VIRAT_S_010000_05_000638_000718.mp4",
+    "resolution": "1280x720",
+    "sha256_hash": "cc7c95db851473c98fee2d7029a65c70f806a7e1e4a27ea2d1ba6f5c5b65ee52"
+  }
+}
