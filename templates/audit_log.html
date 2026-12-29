@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}System Audit Log — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 800;">Global System Audit Log</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Unified audit ledger recording all physical evidence handoffs, system logins, inspections, and cryptographic verifications.
+    </p>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="card" style="padding: 1rem; margin-bottom: 1.5rem;">
+  <form method="GET" action="/audit-log" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+    <div style="flex: 1; min-width: 200px;">
+      <label class="form-label" style="margin-bottom: 0.25rem;">Filter by Evidence ID</label>
+      <input type="text" name="evidence_id" class="form-control" placeholder="e.g. EVD001" value="{{ filter_evidence_id or '' }}">
+    </div>
+
+    <div style="flex: 1; min-width: 200px;">
+      <label class="form-label" style="margin-bottom: 0.25rem;">Filter by Event Type</label>
+      <select name="event_type" class="form-control">
+        <option value="">All Event Types</option>
+        <option value="Registered" {% if filter_event_type == 'Registered' %}selected{% endif %}>Registered</option>
+        <option value="Verified" {% if filter_event_type == 'Verified' %}selected{% endif %}>Verified</option>
+        <option value="Tamper Detected" {% if filter_event_type == 'Tamper Detected' %}selected{% endif %}>Tamper Detected</option>
+        <option value="Assigned" {% if filter_event_type == 'Assigned' %}selected{% endif %}>Assigned</option>
+        <option value="Accessed" {% if filter_event_type == 'Accessed' %}selected{% endif %}>Accessed</option>
+        <option value="Analyzed" {% if filter_event_type == 'Analyzed' %}selected{% endif %}>Analyzed</option>
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">Apply Filters</button>
+      <a href="/audit-log" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Event ID</th>
+          <th>Evidence Reference</th>
+          <th>Event Type</th>
+          <th>User</th>
+          <th>Role</th>
+          <th>Timestamp (UTC)</th>
+          <th>Remarks</th>
+          <th>On-Chain Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if events %}
+          {% for ev in events %}
+          <tr>
+            <td style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary);">
+              {{ ev.event_id }}
+            </td>
+            <td>
+              <a href="/evidence/{{ ev.evidence_id }}" style="font-weight: 700; color: #38bdf8; text-decoration: none;">
+                {{ ev.evidence_id }}
+              </a>
+            </td>
+            <td>
+              {% if ev.event_type == 'Registered' %}
+                <span class="badge badge-registered">REGISTERED</span>
+              {% elif ev.event_type == 'Verified' %}
+                <span class="badge badge-match">VERIFIED</span>
+              {% elif ev.event_type == 'Tamper Detected' %}
+                <span class="badge badge-mismatch">TAMPER DETECTED</span>
+              {% elif ev.event_type == 'Assigned' %}
+                <span class="badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">ASSIGNED</span>
+              {% elif ev.event_type == 'Analyzed' %}
+                <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">ANALYZED</span>
+              {% else %}
+                <span class="badge">{{ ev.event_type }}</span>
+              {% endif %}
+            </td>
+            <td><strong style="color: #fff;">{{ ev.user_name }}</strong></td>
+            <td>
+              <span class="role-badge role-{{ ev.user_role }}">{{ ev.user_role }}</span>
+            </td>
+            <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary);">
+              {{ ev.timestamp }}
+            </td>
+            <td style="font-size: 0.85rem; max-width: 320px;">
+              {{ ev.remarks }}
+            </td>
+            <td>
+              <span class="badge badge-registered">SEALED</span>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+              No audit events match the selected criteria.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

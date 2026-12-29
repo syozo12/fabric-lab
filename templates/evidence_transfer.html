@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Evidence Transfer &amp; Custody Assignment — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 1rem auto;">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Evidence Custody Transfer &amp; Assignment</h2>
+        <p class="card-subtitle">Formal digital custody handoff between investigators, forensic examiners, and prosecutors</p>
+      </div>
+      <a href="/custody" class="btn btn-outline btn-sm">Custody Records</a>
+    </div>
+
+    <form action="/evidence-transfer" method="POST">
+      <div class="form-group">
+        <label class="form-label" for="evidenceSelect">Select Evidence Package</label>
+        <select id="evidenceSelect" name="evidence_id" class="form-control" required>
+          <option value="">-- Choose Evidence ID --</option>
+          {% for ev in evidence_list %}
+          <option value="{{ ev.evidence_id }}">
+            {{ ev.evidence_id }} — {{ ev.ccs_id or 'Upload' }} ({{ ev.duration }}s, {{ ev.segment_count }} segs)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="assigneeUser">Assign Custody To (Personnel)</label>
+          <select id="assigneeUser" name="assigned_to" class="form-control" required>
+            <option value="">-- Select Recipient --</option>
+            {% for u in users %}
+            <option value="{{ u.username }}">
+              {{ u.name }} ({{ u.role }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Transferring Authority (Current User)</label>
+          <input type="text" class="form-control" value="{{ current_user.name }} ({{ current_user.role }})" disabled style="background-color: #1e293b;">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="transferPurpose">Transfer Purpose / Chain of Custody Remarks</label>
+        <textarea id="transferPurpose" name="remarks" class="form-control" rows="3" placeholder="e.g. Transferred to Digital Forensic Division for high-priority segment hash analysis" required></textarea>
+      </div>
+
+      <div style="background-color: #0d1527; padding: 0.85rem; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 1.25rem; font-size: 0.8rem; color: var(--text-secondary);">
+        ⚡ This custody transition is permanently sealed into both the SQLite audit log and the Fabric-style blockchain ledger block with cryptographic transaction ID and digital signature.
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <a href="/evidence" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          Execute Transfer &amp; Commit to Ledger
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

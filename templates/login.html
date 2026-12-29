@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — CCS ChainGuard Evidence Vault{% endblock %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 2rem auto;">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Authorized Personnel Access</h2>
+        <p class="card-subtitle">Sign in to access evidence repository and ledger operations</p>
+      </div>
+    </div>
+
+    <!-- Quick Demo Credentials Card per §2 (Placed at the TOP for immediate 1-click access) -->
+    <div style="margin-bottom: 1.5rem; padding: 1.25rem; background-color: #0d1527; border: 1px dashed #38bdf8; border-radius: 8px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+        <span style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: #38bdf8; display: flex; align-items: center; gap: 0.35rem;">
+          ⚡ Instant One-Click Sign In
+        </span>
+        <span style="font-size: 0.7rem; background: #1e293b; color: #34d399; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">
+          All Roles Pre-Configured
+        </span>
+      </div>
+      <p style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.85rem;">
+        Click any role button below to authenticate immediately into the vault:
+      </p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
+        <button type="button" class="btn btn-outline" onclick="quickFill('officer1', 'police123')" style="justify-content: flex-start; text-align: left; padding: 0.6rem 0.75rem; border-color: #2563eb; background: rgba(37, 99, 235, 0.1);">
+          <div>
+            <div style="color: #60a5fa; font-weight: 800; font-size: 0.85rem;">👮 officer1</div>
+            <div style="font-size: 0.7rem; color: #94a3b8;">Police / Investigator</div>
+          </div>
+        </button>
+
+        <button type="button" class="btn btn-outline" onclick="quickFill('forensic1', 'forensic123')" style="justify-content: flex-start; text-align: left; padding: 0.6rem 0.75rem; border-color: #059669; background: rgba(5, 150, 105, 0.1);">
+          <div>
+            <div style="color: #34d399; font-weight: 800; font-size: 0.85rem;">🔬 forensic1</div>
+            <div style="font-size: 0.7rem; color: #94a3b8;">Forensic Examiner</div>
+          </div>
+        </button>
+
+        <button type="button" class="btn btn-outline" onclick="quickFill('court1', 'court123')" style="justify-content: flex-start; text-align: left; padding: 0.6rem 0.75rem; border-color: #7c3aed; background: rgba(124, 58, 237, 0.1);">
+          <div>
+            <div style="color: #c084fc; font-weight: 800; font-size: 0.85rem;">⚖️ court1</div>
+            <div style="font-size: 0.7rem; color: #94a3b8;">Court Reviewer</div>
+          </div>
+        </button>
+
+        <button type="button" class="btn btn-outline" onclick="quickFill('admin1', 'admin123')" style="justify-content: flex-start; text-align: left; padding: 0.6rem 0.75rem; border-color: #d97706; background: rgba(217, 119, 6, 0.1);">
+          <div>
+            <div style="color: #fbbf24; font-weight: 800; font-size: 0.85rem;">⚙️ admin1</div>
+            <div style="font-size: 0.7rem; color: #94a3b8;">System Administrator</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; margin: 1rem 0; color: #64748b; font-size: 0.75rem; text-transform: uppercase;">
+      <div style="flex: 1; height: 1px; background: #334155;"></div>
+      <span style="padding: 0 0.75rem;">Or Enter Manually</span>
+      <div style="flex: 1; height: 1px; background: #334155;"></div>
+    </div>
+
+    <form id="loginForm" action="/api/auth/login" method="POST" onsubmit="handleLoginSubmit(event)">
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input type="text" id="username" name="username" class="form-control" placeholder="e.g. officer1" value="officer1" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" value="police123" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem; font-weight: 700;">
+        Authenticate & Enter Vault
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+function quickFill(user, pass) {
+  try {
+    localStorage.setItem('vault_user', user);
+  } catch(e) {}
+  document.getElementById('username').value = user;
+  document.getElementById('password').value = pass;
+  // Direct redirect with ?u= ensures 100% instant authentication even if third-party cookies are blocked in iframes
+  window.location.href = '/dashboard?u=' + encodeURIComponent(user);
+}
+
+function handleLoginSubmit(e) {
+  var username = document.getElementById('username').value.trim();
+  if (username) {
+    try {
+      localStorage.setItem('vault_user', username);
+    } catch(e) {}
+    var form = document.getElementById('loginForm');
+    form.action = '/api/auth/login?u=' + encodeURIComponent(username);
+  }
+}
+</script>
+{% endblock %}

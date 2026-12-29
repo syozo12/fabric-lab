@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Forensic Evidence Analysis — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 1rem auto;">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Forensic Evidence Analysis &amp; Findings Documentation</h2>
+        <p class="card-subtitle">Record scientific observations, artifact notes, and segment analysis findings</p>
+      </div>
+      <a href="/reports" class="btn btn-outline btn-sm">All Reports</a>
+    </div>
+
+    <form action="/evidence-analysis" method="POST">
+      <div class="form-group">
+        <label class="form-label" for="evidenceSelect">Evidence ID Under Examination</label>
+        <select id="evidenceSelect" name="evidence_id" class="form-control" required>
+          <option value="">-- Choose Evidence ID --</option>
+          {% for ev in evidence_list %}
+          <option value="{{ ev.evidence_id }}" {% if selected_evidence_id == ev.evidence_id %}selected{% endif %}>
+            {{ ev.evidence_id }} — {{ ev.ccs_id or 'Upload' }} ({{ ev.location }}, {{ ev.duration }}s)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="findingsText">Forensic Findings &amp; Visual Artifact Analysis</label>
+        <textarea id="findingsText" name="findings" class="form-control" rows="6" placeholder="Document examiner observations: e.g. Subject wearing black jacket entered frame at 08:00:14 (Segment S002). License plate visible in S003. Hash verification confirmed 100% byte integrity across all 6 segments with zero frame drops." required></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="conclusionStatus">Forensic Determination</label>
+          <select id="conclusionStatus" name="conclusion" class="form-control" required>
+            <option value="VERIFIED">Probative Value Verified (Authentic Off-Chain Video)</option>
+            <option value="SUSPICIOUS">Inconclusive / Marked for In-Depth Frame Forensics</option>
+            <option value="TAMPERED">Tamper Evidence Established (Compromised Segment)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Examining Officer</label>
+          <input type="text" class="form-control" value="{{ current_user.name }} ({{ current_user.role }})" disabled style="background-color: #1e293b;">
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+        <a href="/evidence" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          Submit Analysis &amp; Generate Formal Report
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

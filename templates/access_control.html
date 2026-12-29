@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Access Control &amp; RBAC Matrix — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+  <h1 style="font-size: 1.5rem; font-weight: 800;">Role-Based Access Control (RBAC) Matrix</h1>
+  <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+    Enforced permission boundaries across Police Investigators, Forensic Examiners, Judicial Reviewers, and Administrators.
+  </p>
+</div>
+
+<div class="card">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>System Function / Endpoint</th>
+          <th style="text-align: center;">Police / Investigator</th>
+          <th style="text-align: center;">Forensic Examiner</th>
+          <th style="text-align: center;">Court / Reviewer</th>
+          <th style="text-align: center;">Administrator</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Browse CCS Surveillance Feeds</strong></td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+        </tr>
+        <tr>
+          <td><strong>Extract Clip &amp; Create Evidence (FR-04/05)</strong></td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed (Primary)</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+        </tr>
+        <tr>
+          <td><strong>Direct Video Evidence Upload</strong></td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+        </tr>
+        <tr>
+          <td><strong>Perform Segment-Level Tamper Verification</strong></td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Authorized (Core)</td>
+          <td style="text-align: center; color: #f87171;">✕ Read-Only Result</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Authorized</td>
+        </tr>
+        <tr>
+          <td><strong>Generate &amp; Certify Forensic Reports</strong></td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Authorized</td>
+          <td style="text-align: center; color: #38bdf8;">Read-Only View</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Authorized</td>
+        </tr>
+        <tr>
+          <td><strong>View Chain of Custody &amp; Blockchain Proofs</strong></td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+        </tr>
+        <tr>
+          <td><strong>Transfer / Assign Evidence Custody</strong></td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Allowed</td>
+        </tr>
+        <tr>
+          <td><strong>System Configuration &amp; User Administration</strong></td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #f87171;">✕ Restricted</td>
+          <td style="text-align: center; color: #34d399; font-weight: 700;">✓ Full Control</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Forensic Report #{{ report.report_id }} — {{ evidence.evidence_id }}{% endblock %}
+
+{% block content %}
+<div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 800;">Forensic Examination &amp; Integrity Report</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary);">
+      Official cryptographic certificate of custody and segment-level verification.
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 0.5rem;">
+    <button type="button" class="btn btn-primary" onclick="window.print()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print / Save PDF
+    </button>
+    <a href="/evidence/{{ evidence.evidence_id }}" class="btn btn-outline">Back to Evidence</a>
+  </div>
+</div>
+
+<!-- Formal Printable Forensic Document Card -->
+<div class="card" style="background-color: #0f1523; border: 1px solid #334155; padding: 2.5rem; max-width: 1000px; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+
+  <!-- Document Header -->
+  <div style="border-bottom: 2px solid #38bdf8; padding-bottom: 1.25rem; margin-bottom: 1.75rem; display: flex; justify-content: space-between; align-items: flex-end;">
+    <div>
+      <div style="font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #38bdf8;">
+        FORENSIC DIGITAL EVIDENCE EXAMINATION REPORT
+      </div>
+      <h2 style="font-size: 1.6rem; font-weight: 800; color: #fff; margin-top: 0.25rem;">
+        Certificate of Cryptographic Verification
+      </h2>
+      <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.2rem;">
+        Hyperledger Fabric-Assisted Closed Circuit Surveillance Evidence System
+      </div>
+    </div>
+
+    <div style="text-align: right; font-size: 0.8rem; font-family: var(--font-mono); color: var(--text-secondary);">
+      <div>Report ID: <strong style="color: #fff;">{{ report.report_id }}</strong></div>
+      <div>Date: <strong style="color: #fff;">{{ report.generated_at[:19] }}</strong></div>
+      <div>Jurisdiction: <strong style="color: #fff;">Metropolitan Police Forensic Unit</strong></div>
+    </div>
+  </div>
+
+  <!-- Formal Result Callout -->
+  <div style="margin-bottom: 2rem;">
+    {% if report.verification_result == 'VERIFIED' %}
+    <div style="padding: 1.25rem; border-radius: 8px; background: rgba(16, 185, 129, 0.1); border: 2px solid #059669; display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #34d399; letter-spacing: 0.05em;">EXAMINATION CONCLUSION</span>
+        <h3 style="font-size: 1.35rem; font-weight: 800; color: #34d399; margin: 0.25rem 0;">
+          INTEGRITY VERIFIED — NO TAMPERING DETECTED
+        </h3>
+        <p style="font-size: 0.85rem; color: #cbd5e1;">
+          Every segment of off-chain digital video matches the exact cryptographic SHA-256 fingerprint registered in Block #{{ ledger_record.block_height or '0' }} on the permissioned ledger.
+        </p>
+      </div>
+      <div style="font-size: 2.2rem; color: #34d399; font-weight: 900;">✓</div>
+    </div>
+    {% else %}
+    <div style="padding: 1.25rem; border-radius: 8px; background: rgba(220, 38, 38, 0.1); border: 2px solid #dc2626; display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #f87171; letter-spacing: 0.05em;">EXAMINATION CONCLUSION</span>
+        <h3 style="font-size: 1.35rem; font-weight: 800; color: #f87171; margin: 0.25rem 0;">
+          TAMPER DETECTED — LOCALIZED CRYPTOGRAPHIC DEFECT
+        </h3>
+        <p style="font-size: 0.85rem; color: #fca5a5;">
+          Segment-level byte alteration detected. Physical disk hashes differ from immutable blockchain ledger records.
+        </p>
+      </div>
+      <div style="font-size: 2.2rem; color: #f87171; font-weight: 900;">✕</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Case & Evidence Parameters -->
+  <div style="margin-bottom: 2rem;">
+    <h3 style="font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem;">
+      1. Evidence Metadata &amp; Physical Storage Specification
+    </h3>
+    <div class="grid-2" style="font-size: 0.85rem;">
+      <div>
+        <div style="margin-bottom: 0.4rem;"><strong style="color: var(--text-secondary);">Evidence ID:</strong> <span style="color:#fff; font-weight:700;">{{ evidence.evidence_id }}</span></div>
+        <div style="margin-bottom: 0.4rem;"><strong style="color: var(--text-secondary);">Source Type:</strong> {{ evidence.source_type|upper }} ({{ evidence.ccs_id or 'Direct Upload' }})</div>
+        <div style="margin-bottom: 0.4rem;"><strong style="color: var(--text-secondary);">Location:</strong> {{ evidence.location or 'External Ingest' }}</div>
+      </div>
+      <div>
+        <div style="margin-bottom: 0.4rem;"><strong style="color: var(--text-secondary);">Time Window:</strong> {{ evidence.start_time }} – {{ evidence.end_time }} ({{ evidence.duration }}s)</div>
+        <div style="margin-bottom: 0.4rem;"><strong style="color: var(--text-secondary);">Segmentation Scheme:</strong> 10-Second Fixed-Duration Muxer ({{ segments|length }} Segments)</div>
+        <div style="margin-bottom: 0.4rem;"><strong style="color: var(--text-secondary);">Off-Chain File:</strong> <code style="font-size:0.75rem; color:#38bdf8;">{{ evidence.storage_path }}</code></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blockchain Ledger Anchoring Proof -->
+  <div style="margin-bottom: 2rem;">
+    <h3 style="font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem;">
+      2. Blockchain Anchoring Record (Fabric-Style Ledger Proof)
+    </h3>
+    <div style="background-color: #0b0f19; padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); font-size: 0.825rem;">
+      <div style="margin-bottom: 0.35rem;">
+        <span style="color: var(--text-secondary);">Consensus Channel:</span> <span style="color: #fff;">evidence-channel (Hyperledger Fabric v2.x Architecture)</span>
+      </div>
+      <div style="margin-bottom: 0.35rem;">
+        <span style="color: var(--text-secondary);">Ledger Block Height:</span> <strong style="color: #fbbf24;">Block #{{ ledger_record.block_height or '0' }}</strong>
+      </div>
+      <div style="margin-bottom: 0.35rem;">
+        <span style="color: var(--text-secondary);">Transaction Hash / ID:</span> <span style="font-family: var(--font-mono); color: #38bdf8;">{{ ledger_record.tx_id }}</span>
+      </div>
+      <div style="margin-bottom: 0.35rem;">
+        <span style="color: var(--text-secondary);">Cryptographic Block Hash:</span> <span style="font-family: var(--font-mono); color: #38bdf8;">{{ ledger_record.block_hash }}</span>
+      </div>
+      <div>
+        <span style="color: var(--text-secondary);">Sealed Registration Timestamp:</span> <span style="font-family: var(--font-mono); color: #fff;">{{ ledger_record.timestamp }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Segment Comparison Breakdown -->
+  <div style="margin-bottom: 2rem;">
+    <h3 style="font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem;">
+      3. Segment-Level Verification Fingerprints
+    </h3>
+    <div class="table-container">
+      <table style="font-size: 0.8rem;">
+        <thead>
+          <tr>
+            <th>Segment</th>
+            <th>Interval</th>
+            <th>Authoritative Ledger Hash</th>
+            <th>Current Disk Byte Hash</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for seg in comparison %}
+          <tr>
+            <td><strong>{{ seg.segment_label }}</strong></td>
+            <td style="font-family: var(--font-mono);">{{ "%.2f"|format(seg.start_time) }}s–{{ "%.2f"|format(seg.end_time) }}s</td>
+            <td style="font-family: var(--font-mono); font-size: 0.75rem;">{{ seg.ledger_hash[:16] }}...{{ seg.ledger_hash[-8:] }}</td>
+            <td style="font-family: var(--font-mono); font-size: 0.75rem;">{{ seg.current_hash[:16] }}...{{ seg.current_hash[-8:] }}</td>
+            <td>
+              {% if seg.match %}
+                <span class="badge badge-match">MATCH</span>
+              {% else %}
+                <span class="badge badge-mismatch">MISMATCH</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Examiner Findings & Remarks -->
+  <div style="margin-bottom: 2rem;">
+    <h3 style="font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem;">
+      4. Examiner Forensic Findings
+    </h3>
+    <div style="background-color: #0b0f19; padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); font-size: 0.85rem; color: #cbd5e1; line-height: 1.6;">
+      {{ report.findings or 'Automated cryptographic verification performed against the immutable permissioned ledger. Off-chain video integrity was verified segment-by-segment.' }}
+    </div>
+  </div>
+
+  <!-- Chain of Custody Audit Log -->
+  <div style="margin-bottom: 2rem;">
+    <h3 style="font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem;">
+      5. Chain of Custody Event Log
+    </h3>
+    <div class="table-container">
+      <table style="font-size: 0.775rem;">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Officer / Examiner</th>
+            <th>Role</th>
+            <th>Timestamp</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in custody_events %}
+          <tr>
+            <td><strong>{{ ev.event_type }}</strong></td>
+            <td>{{ ev.user_name }}</td>
+            <td>{{ ev.user_role }}</td>
+            <td style="font-family: var(--font-mono);">{{ ev.timestamp }}</td>
+            <td>{{ ev.remarks }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Signature Sign-off Block -->
+  <div style="margin-top: 3rem; display: flex; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 2rem;">
+    <div style="width: 280px; text-align: center;">
+      <div style="border-bottom: 1px solid #64748b; height: 40px; margin-bottom: 0.5rem;"></div>
+      <div style="font-size: 0.85rem; font-weight: 700; color: #fff;">{{ examiner.name }}</div>
+      <div style="font-size: 0.75rem; color: var(--text-secondary);">Certified Forensic Examiner</div>
+      <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono);">Digital Forensics Division</div>
+    </div>
+
+    <div style="width: 280px; text-align: center;">
+      <div style="border-bottom: 1px solid #64748b; height: 40px; margin-bottom: 0.5rem;"></div>
+      <div style="font-size: 0.85rem; font-weight: 700; color: #fff;">Fabric Orderer / Peer Consensus</div>
+      <div style="font-size: 0.75rem; color: var(--text-secondary);">Cryptographic Hash Validated</div>
+      <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono);">Block #{{ ledger_record.block_height or '0' }}</div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

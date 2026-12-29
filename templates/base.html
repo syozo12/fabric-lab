@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Closed Circuit Evidence Management System{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .role-switcher-dropdown:hover #role-menu,
+    .role-switcher-dropdown:focus-within #role-menu {
+      display: block !important;
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar no-print">
+    <a href="/" class="nav-brand">
+      <div class="nav-logo">CC</div>
+      <div>
+        <span class="brand-title">CCS ChainGuard Vault</span>
+        <span class="brand-subtitle">Blockchain-Assisted CCS Evidence Management</span>
+      </div>
+    </a>
+
+    {% if current_user %}
+    <ul class="nav-links">
+      <li><a href="/dashboard" class="nav-link {% if request.path == '/dashboard' or request.path == '/' %}active{% endif %}">Dashboard</a></li>
+
+      {% if current_user.role == 'police' %}
+      <li><a href="/ccs/recordings" class="nav-link {% if '/ccs/recordings' in request.path %}active{% endif %}">CCS Recordings</a></li>
+      {% endif %}
+
+      <li><a href="/blockchain/records" class="nav-link {% if '/blockchain' in request.path %}active{% endif %}">Blockchain Records</a></li>
+      <li><a href="/custody" class="nav-link {% if request.path == '/custody' %}active{% endif %}">Chain of Custody</a></li>
+
+      {% if current_user.role == 'admin' %}
+      <li><a href="/access-control" class="nav-link {% if request.path == '/access-control' %}active{% endif %}">Access Control</a></li>
+      {% endif %}
+
+      {% if current_user.role == 'police' %}
+      <li><a href="/evidence" class="nav-link {% if request.path == '/evidence' %}active{% endif %}">Evidence</a></li>
+      {% endif %}
+
+      {% if current_user.role == 'forensic' %}
+      <li><a href="/evidence" class="nav-link {% if request.path == '/evidence' %}active{% endif %}">Evidence</a></li>
+      {% endif %}
+    </ul>
+
+    <div class="nav-user" style="display: flex; align-items: center; gap: 0.6rem;">
+      <!-- Interactive Quick Role Switcher -->
+      <div class="role-switcher-dropdown" style="position: relative; display: inline-block;">
+        <button type="button" class="btn btn-outline btn-sm" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 700; cursor: pointer;">
+          <span class="role-badge role-{{ current_user.role }}" style="padding: 0.15rem 0.45rem; font-size: 0.7rem;">
+            {{ current_user.role }}
+          </span>
+          <span style="font-size: 0.8rem;">{{ current_user.username }}</span>
+          <span style="font-size: 0.65rem; color: #94a3b8;">▼</span>
+        </button>
+
+        <div id="role-menu" style="display: none; position: absolute; right: 0; top: calc(100% + 4px); background: #1e293b; border: 1px solid #334155; border-radius: 8px; min-width: 190px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 1000; padding: 0.4rem;">
+          <div style="font-size: 0.65rem; color: #94a3b8; padding: 0.25rem 0.5rem; text-transform: uppercase; font-weight: 800; border-bottom: 1px solid #334155; margin-bottom: 0.3rem;">
+            Switch Demo Role:
+          </div>
+          <a href="/dashboard?u=officer1" style="display: block; padding: 0.35rem 0.5rem; color: #60a5fa; text-decoration: none; border-radius: 4px; font-size: 0.8rem; font-weight: 600; {% if current_user.username == 'officer1' %}background: #334155;{% endif %}">👮 officer1 (Police)</a>
+          <a href="/dashboard?u=forensic1" style="display: block; padding: 0.35rem 0.5rem; color: #34d399; text-decoration: none; border-radius: 4px; font-size: 0.8rem; font-weight: 600; {% if current_user.username == 'forensic1' %}background: #334155;{% endif %}">🔬 forensic1 (Forensic)</a>
+          <a href="/dashboard?u=court1" style="display: block; padding: 0.35rem 0.5rem; color: #c084fc; text-decoration: none; border-radius: 4px; font-size: 0.8rem; font-weight: 600; {% if current_user.username == 'court1' %}background: #334155;{% endif %}">⚖️ court1 (Court)</a>
+          <a href="/dashboard?u=admin1" style="display: block; padding: 0.35rem 0.5rem; color: #fbbf24; text-decoration: none; border-radius: 4px; font-size: 0.8rem; font-weight: 600; {% if current_user.username == 'admin1' %}background: #334155;{% endif %}">⚙️ admin1 (Admin)</a>
+        </div>
+      </div>
+
+      <a href="/logout" class="btn btn-outline btn-sm" onclick="try{localStorage.removeItem('vault_user');}catch(e){}">Sign Out</a>
+    </div>
+    {% else %}
+    <div class="nav-user" style="display: flex; gap: 0.5rem; align-items: center;">
+      <a href="/dashboard?u=officer1" class="btn btn-primary btn-sm" style="font-size: 0.75rem; font-weight: 700;">
+        👮 Quick Enter as officer1
+      </a>
+      <a href="/login" class="btn btn-outline btn-sm" style="font-size: 0.75rem;">
+        Sign In
+      </a>
+    </div>
+    {% endif %}
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+
+    <!-- Off-Chain Architecture Notice per §3 -->
+    <div class="off-chain-banner no-print">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+        <line x1="6" y1="6" x2="6.01" y2="6"></line>
+        <line x1="6" y1="18" x2="6.01" y2="18"></line>
+      </svg>
+      <div>
+        <strong>Off-Chain Video Storage Architecture:</strong> Raw CCTV recordings and segmented video files are preserved locally off-chain under <code>storage/</code>. Fine-grained cryptographic SHA-256 fingerprints, segment manifests, and custody events are immutably anchored to the <strong>Hyperledger Fabric-style permissioned ledger</strong>.
+      </div>
+    </div>
+
+    <!-- Flashed Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:bold; margin-left:1rem;">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer style="border-top: 1px solid var(--border-color); padding: 1rem 1.5rem; text-align: center; font-size: 0.75rem; color: var(--text-muted);" class="no-print">
+    Closed Circuit System Evidence Vault · Hyperledger Fabric-Style Permissioned Ledger Simulation · Tamper-Evident SHA-256 Hash Chaining
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+
+  <!-- Cross-site Iframe Authentication & Session Synchronization Helper -->
+  <script>
+  (function() {
+    var activeUser = "{{ current_user.username if current_user else '' }}";
+    
+    // 1. Synchronize active identity with localStorage
+    if (activeUser) {
+      try {
+        localStorage.setItem('vault_user', activeUser);
+      } catch(e) {}
+    } else {
+      try {
+        activeUser = localStorage.getItem('vault_user') || '';
+      } catch(e) {}
+    }
+
+    // 2. If cookie was lost in iframe preview, automatically restore session from localStorage
+    if (!("{{ current_user.username if current_user else '' }}") && activeUser && window.location.pathname !== '/login' && window.location.pathname !== '/logout') {
+      var url = new URL(window.location.href);
+      if (!url.searchParams.has('u')) {
+        url.searchParams.set('u', activeUser);
+        window.location.replace(url.toString());
+        return;
+      }
+    }
+
+    // 3. Preserve ?u= on internal links so navigating never loses authentication in third-party cookie restricted environments
+    if (activeUser) {
+      document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('a').forEach(function(a) {
+          var href = a.getAttribute('href');
+          if (href && href.startsWith('/') && !href.startsWith('/logout') && !href.startsWith('/api/') && !href.includes('u=')) {
+            var sep = href.includes('?') ? '&' : '?';
+            a.setAttribute('href', href + sep + 'u=' + encodeURIComponent(activeUser));
+          }
+        });
+      });
+    }
+  })();
+  </script>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

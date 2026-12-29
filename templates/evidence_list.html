@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Evidence Repository — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 800;">Evidence Repository</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Comprehensive catalog of registered video evidence packages, segment counts, and blockchain anchor status.
+    </p>
+  </div>
+
+  {% if current_user.role in ['police', 'admin'] %}
+  <div style="display: flex; gap: 0.5rem;">
+    <a href="/ccs/recordings" class="btn btn-primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      New from CCS Feed
+    </a>
+    <a href="/evidence/upload" class="btn btn-outline">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/></svg>
+      Direct Upload
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Evidence ID</th>
+          <th>Camera</th>
+          <th>Time Window</th>
+          <th>Segments</th>
+          <th>Registered By</th>
+          <th>Registered At</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if evidence_list %}
+          {% for ev in evidence_list %}
+          <tr>
+            <td>
+              <a href="/evidence/{{ ev.evidence_id }}" style="font-family: var(--font-mono); font-weight: 700; color: #38bdf8; text-decoration: none;">
+                {{ ev.evidence_id }}
+              </a>
+            </td>
+            <td>
+              {% if ev.source_type == 'ccs' %}
+                <span class="badge" style="background: rgba(30, 64, 175, 0.35); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);">{{ ev.ccs_id or 'CCS' }}</span>
+              {% else %}
+                <span class="badge" style="background: rgba(30, 64, 175, 0.35); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);">{{ ev.ccs_id or 'Upload' }}</span>
+              {% endif %}
+            </td>
+            <td style="font-family: var(--font-mono); font-size: 0.8rem;">{{ ev.start_time }} – {{ ev.end_time }}</td>
+            <td><strong style="color: #fff;">{{ ev.segment_count }}</strong></td>
+            <td>{{ ev.creator_name or 'Police Investigator' }}</td>
+            <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary);">{{ ev.created_at[:19] }}</td>
+            <td>
+              {% if ev.integrity_status == 'VERIFIED' %}
+                <span class="badge badge-match">VERIFIED</span>
+              {% elif ev.integrity_status in ['TAMPERED', 'TAMPER_DETECTED'] %}
+                <span class="badge badge-mismatch">TAMPER_DETECTED</span>
+              {% else %}
+                <span class="badge" style="background: rgba(100, 116, 139, 0.18); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35);">REGISTERED</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <a href="/evidence/{{ ev.evidence_id }}" class="btn btn-outline btn-sm">Details</a>
+              {% if current_user and current_user.role in ['forensic', 'admin'] %}
+              <a href="/evidence/{{ ev.evidence_id }}/verify" class="btn btn-success btn-sm">Verify</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 2.5rem; color: var(--text-secondary);">
+              No evidence packages found. Create one from CCS Recordings or Upload.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

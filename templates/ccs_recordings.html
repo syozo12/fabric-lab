@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}CCS Recordings Browser — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 700;">Simulated CCS Surveillance Feeds</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Select an active Closed Circuit camera source and specify time boundaries to extract evidence clip, segment into 10-second chunks, and register SHA-256 fingerprints to the ledger.
+    </p>
+  </div>
+
+  <a href="/evidence/upload" class="btn btn-outline">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Upload Video Evidence Directly
+  </a>
+</div>
+
+<!-- Grid of CCS Cameras -->
+<div class="grid-3" style="margin-bottom: 2rem;">
+  {% for rec in recordings %}
+  <div class="card" style="margin: 0; display: flex; flex-direction: column; justify-content: space-between;">
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <span class="badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; font-size: 0.85rem; font-weight: 800;">
+          {{ rec.ccs_id }}
+        </span>
+        <span class="badge badge-match">LIVE FEED</span>
+      </div>
+
+      <h3 style="font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 0.25rem;">
+        {{ rec.location }}
+      </h3>
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">
+        Recording Date: <strong style="color: #fff;">{{ rec.recording_date }}</strong>
+      </p>
+
+      <div style="background-color: #0f172a; padding: 0.85rem; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.775rem; margin-bottom: 0.35rem;">
+          <span style="color: var(--text-secondary);">Available Window:</span>
+          <span style="font-family: var(--font-mono); color: #fff; font-weight: 600;">{{ rec.start_time }} – {{ rec.end_time }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.775rem; margin-bottom: 0.35rem;">
+          <span style="color: var(--text-secondary);">Total Duration:</span>
+          <span style="color: #fff; font-weight: 600;">{{ rec.duration }}s (180s clip)</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.775rem;">
+          <span style="color: var(--text-secondary);">Segment Strategy:</span>
+          <span style="color: #38bdf8;">10s Fixed Chunks</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Extraction Trigger -->
+    <button type="button" class="btn btn-primary" onclick="openExtractModal('{{ rec.recording_id }}', '{{ rec.ccs_id }}', '{{ rec.location }}', '{{ rec.recording_date }}', '{{ rec.start_time }}', '{{ rec.end_time }}')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      Extract & Register Evidence
+    </button>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Extraction Modal / Form Section -->
+<div id="extractModal" class="card" style="display: none; border-color: var(--accent-blue); background-color: #0d1527;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title" id="modalTitle">Configure Evidence Extraction Window</h2>
+      <p class="card-subtitle" id="modalSubtitle">Specify start and end time within the recording's bounds</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" onclick="closeExtractModal()">&times; Close</button>
+  </div>
+
+  <form id="evidenceForm" action="/evidence/process" method="POST">
+    <input type="hidden" id="formRecordingId" name="recording_id">
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label" for="formDate">Recording Date</label>
+        <input type="text" id="formDate" name="date" class="form-control" readonly style="background-color: #172033; color: #94a3b8;">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="formStartTime">
+          Start Time (HH:MM:SS)
+          <span id="boundStartLabel" style="font-size: 0.7rem; color: #38bdf8; text-transform: none; margin-left: 0.5rem;"></span>
+        </label>
+        <input type="text" id="formStartTime" name="start_time" class="form-control" required placeholder="08:00:00" pattern="^([0-1]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="formEndTime">
+          End Time (HH:MM:SS)
+          <span id="boundEndLabel" style="font-size: 0.7rem; color: #38bdf8; text-transform: none; margin-left: 0.5rem;"></span>
+        </label>
+        <input type="text" id="formEndTime" name="end_time" class="form-control" required placeholder="08:00:30" pattern="^([0-1]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$">
+      </div>
+    </div>
+
+    <!-- Live Validation Warning -->
+    <div id="validationWarning" style="display: none; padding: 0.75rem; background: rgba(239, 68, 68, 0.15); border: 1px solid #dc2626; border-radius: 6px; color: #fca5a5; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-size: 0.8rem; color: var(--text-secondary);">
+        ⚡ Automatic pipeline: Subclip extracted &rarr; 10s segmentation &rarr; Chunked SHA-256 &rarr; Off-chain storage &rarr; Fabric ledger registration.
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="button" class="btn btn-outline" onclick="closeExtractModal()">Cancel</button>
+        <button type="submit" id="submitBtn" class="btn btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Create Evidence Package
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+let currentBounds = { start: '', end: '', startSec: 0, endSec: 0 };
+
+function timeToSec(t) {
+  const p = t.split(':').map(Number);
+  return p[0]*3600 + p[1]*60 + p[2];
+}
+
+function secToTime(s) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return [h, m, sec].map(v => String(v).padStart(2, '0')).join(':');
+}
+
+function openExtractModal(recId, ccsId, loc, date, start, end) {
+  const modal = document.getElementById('extractModal');
+  modal.style.display = 'block';
+  modal.scrollIntoView({ behavior: 'smooth' });
+
+  document.getElementById('modalTitle').innerText = `Extract Evidence from ${ccsId} (${loc})`;
+  document.getElementById('formRecordingId').value = recId;
+  document.getElementById('formDate').value = date;
+
+  currentBounds.start = start;
+  currentBounds.end = end;
+  currentBounds.startSec = timeToSec(start);
+  currentBounds.endSec = timeToSec(end);
+
+  document.getElementById('boundStartLabel').innerText = `(Min: ${start})`;
+  document.getElementById('boundEndLabel').innerText = `(Max: ${end})`;
+
+  // Default suggested window: 30 seconds from start
+  const suggestedEndSec = Math.min(currentBounds.startSec + 30, currentBounds.endSec);
+  document.getElementById('formStartTime').value = start;
+  document.getElementById('formEndTime').value = secToTime(suggestedEndSec);
+
+  validateTimes();
+}
+
+function closeExtractModal() {
+  document.getElementById('extractModal').style.display = 'none';
+}
+
+function validateTimes() {
+  const sStr = document.getElementById('formStartTime').value.trim();
+  const eStr = document.getElementById('formEndTime').value.trim();
+  const warn = document.getElementById('validationWarning');
+  const btn = document.getElementById('submitBtn');
+
+  if (!sStr || !eStr) return;
+
+  const sSec = timeToSec(sStr);
+  const eSec = timeToSec(eStr);
+
+  if (isNaN(sSec) || isNaN(eSec)) {
+    warn.style.display = 'block';
+    warn.innerText = 'Please enter valid time in HH:MM:SS format.';
+    btn.disabled = true;
+    return;
+  }
+
+  if (sSec >= eSec) {
+    warn.style.display = 'block';
+    warn.innerText = 'Start time must be strictly before end time (start < end).';
+    btn.disabled = true;
+    return;
+  }
+
+  if (sSec < currentBounds.startSec || eSec > currentBounds.endSec) {
+    warn.style.display = 'block';
+    warn.innerText = `Selected time range must be within recording bounds (${currentBounds.start} - ${currentBounds.end}).`;
+    btn.disabled = true;
+    return;
+  }
+
+  warn.style.display = 'none';
+  btn.disabled = false;
+}
+
+document.getElementById('formStartTime').addEventListener('input', validateTimes);
+document.getElementById('formEndTime').addEventListener('input', validateTimes);
+</script>
+{% endblock %}

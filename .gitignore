@@ -1,2 +1,5 @@
 fabric-samples/
-install-fabric.shdataset/
+install-fabric.sh
+offchain_storage/
+dataset/
+__pycache__/

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}Evidence {{ evidence.evidence_id }} — Details & Manifest{% endblock %}
+
+{% block content %}
+<!-- Top Header & Actions -->
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <h1 style="font-size: 1.75rem; font-weight: 800; color: #fff;">{{ evidence.evidence_id }}</h1>
+      {% if evidence.integrity_status == 'VERIFIED' %}
+        <span class="badge badge-match" style="font-size: 0.85rem; padding: 0.3rem 0.8rem;">INTEGRITY VERIFIED</span>
+      {% elif evidence.integrity_status == 'TAMPERED' %}
+        <span class="badge badge-mismatch" style="font-size: 0.85rem; padding: 0.3rem 0.8rem;">TAMPER DETECTED</span>
+      {% else %}
+        <span class="badge badge-pending" style="font-size: 0.85rem; padding: 0.3rem 0.8rem;">UNVERIFIED INTAKE</span>
+      {% endif %}
+      <span class="badge badge-registered">Ledger Block #{{ ledger_record.block_height or '0' }}</span>
+    </div>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Off-chain surveillance video manifest cryptographically registered to Hyperledger Fabric-style ledger.
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 0.5rem;">
+    <a href="/evidence/{{ evidence.evidence_id }}/verify" class="btn btn-success">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      Verify Evidence Integrity
+    </a>
+    <a href="/evidence/{{ evidence.evidence_id }}/report" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Forensic Report
+    </a>
+    <a href="/evidence/{{ evidence.evidence_id }}/custody" class="btn btn-outline">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Chain of Custody
+    </a>
+  </div>
+</div>
+
+{% if evidence.integrity_status == 'TAMPERED' %}
+<div class="alert alert-danger" style="margin-bottom: 1.5rem;">
+  <div>
+    <strong>⚠️ SECURITY ALERT: Cryptographic Tampering Detected!</strong>
+    <div style="margin-top: 0.25rem;">
+      {{ latest_verification.remarks or 'One or more video segment hash fingerprints do not match the immutable ledger registration.' }}
+      {% if latest_verification.tampered_segments %}
+        <span style="font-weight: 700; color: #fff;">Affected Segments: {{ latest_verification.tampered_segments }}</span>
+      {% endif %}
+    </div>
+  </div>
+  <a href="/evidence/{{ evidence.evidence_id }}/verify" class="btn btn-danger btn-sm">Inspect Mismatches</a>
+</div>
+{% endif %}
+
+<!-- Metadata Overview Grid -->
+<div class="grid-4" style="margin-bottom: 1.5rem;">
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Source CCS Recording</div>
+    <div style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-top: 0.25rem;">
+      {% if evidence.source_type == 'ccs' %}
+        {{ evidence.ccs_id }}
+      {% else %}
+        Direct Upload
+      {% endif %}
+    </div>
+    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">{{ evidence.location or 'Physical ingest' }}</div>
+  </div>
+
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Time Window & Duration</div>
+    <div style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-top: 0.25rem;">
+      {{ evidence.duration }}s
+    </div>
+    <div style="font-size: 0.75rem; font-family: var(--font-mono); color: #38bdf8; margin-top: 0.25rem;">{{ evidence.start_time }} – {{ evidence.end_time }}</div>
+  </div>
+
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Segments Generated</div>
+    <div style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-top: 0.25rem;">
+      {{ segments|length }} Segments
+    </div>
+    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">10s Fixed FFmpeg Muxer</div>
+  </div>
+
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Off-Chain Storage State</div>
+    <div style="font-size: 1.15rem; font-weight: 700; color: #34d399; margin-top: 0.25rem;">
+      ONLINE DISK
+    </div>
+    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">storage/evidence &amp; segments</div>
+  </div>
+</div>
+
+<!-- Video Player + Blockchain Proof Split View -->
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+  <!-- Video Player Section -->
+  <div class="card" style="margin: 0;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Off-Chain Video Player</h2>
+        <p class="card-subtitle" id="currentPlayingLabel">Master Evidence Clip (Full Duration)</p>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="playSegment(0, 'Master Clip', '/stream/evidence/{{ evidence.evidence_id }}')">
+        Reset to Full Clip
+      </button>
+    </div>
+
+    <div style="background-color: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color); position: relative;">
+      <video id="evidenceVideoPlayer" controls style="width: 100%; aspect-ratio: 16/9; display: block;" src="/stream/evidence/{{ evidence.evidence_id }}" preload="metadata">
+        Your browser does not support HTML5 video streaming.
+      </video>
+    </div>
+
+    <!-- Quick Segment Jump Bar -->
+    <div style="margin-top: 1rem;">
+      <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 0.5rem;">
+        Jump to Segment:
+      </span>
+      <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+        {% for seg in segments %}
+        <button type="button" class="btn btn-outline btn-sm" onclick="playSegment('{{ seg.start_time }}', '{{ seg.segment_label }}', '/stream/segment/{{ seg.segment_id }}')">
+          {{ seg.segment_label }} ({{ seg.start_time }}s)
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Blockchain Registration Details -->
+  <div class="card" style="margin: 0;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Blockchain Record (Fabric-Style Ledger)
+        </h2>
+        <p class="card-subtitle">Authoritative on-chain registration manifest &amp; cryptographic seal</p>
+      </div>
+      <a href="/blockchain/records" class="btn btn-outline btn-sm">Ledger Explorer</a>
+    </div>
+
+    <div style="background-color: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.85rem;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="color: var(--text-secondary);">Block Height:</span>
+        <strong style="color: #fbbf24;">Block #{{ ledger_record.block_height or '0' }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="color: var(--text-secondary);">Transaction ID:</span>
+        <span class="hash-font" data-full-hash="{{ ledger_record.tx_id }}">
+          {{ ledger_record.tx_id[:16] }}...{{ ledger_record.tx_id[-6:] }}
+        </span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="color: var(--text-secondary);">Block Hash:</span>
+        <span class="hash-font" data-full-hash="{{ ledger_record.block_hash }}">
+          {{ ledger_record.block_hash[:16] }}...{{ ledger_record.block_hash[-6:] }}
+        </span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="color: var(--text-secondary);">Previous Hash:</span>
+        <span class="hash-font" data-full-hash="{{ ledger_record.previous_hash }}">
+          {{ ledger_record.previous_hash[:16] }}...{{ ledger_record.previous_hash[-6:] }}
+        </span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="color: var(--text-secondary);">Anchored Timestamp:</span>
+        <span style="font-family: var(--font-mono); color: #fff;">{{ ledger_record.timestamp }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-secondary);">Consensus Channel:</span>
+        <span style="color: #38bdf8; font-weight: 600;">evidence-channel (Fabric Peer MSP)</span>
+      </div>
+    </div>
+
+    <!-- Chain of Custody Quick Box -->
+    <div style="margin-top: 1rem; padding: 0.85rem; background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.3); border-radius: 6px; font-size: 0.8rem;">
+      <div style="font-weight: 700; color: #60a5fa; margin-bottom: 0.25rem;">Custody Audit Trail:</div>
+      <div style="color: var(--text-secondary);">
+        Registered by <strong style="color:#fff;">{{ evidence.creator_name }}</strong> ({{ evidence.creator_role }}) on {{ evidence.created_at[:19] }}.
+        <a href="/evidence/{{ evidence.evidence_id }}/custody" style="color: #38bdf8; margin-left: 0.5rem;">View Full Log &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Segment Table Section -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Fine-Grained Segment Fingerprints Table</h2>
+      <p class="card-subtitle">Exact byte SHA-256 hashes registered to ledger vs disk state</p>
+    </div>
+    <span style="font-size: 0.75rem; color: var(--text-secondary);">Tip: Click any blue hash to copy full 64-char string</span>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Segment ID</th>
+          <th>Seq #</th>
+          <th>Time Interval</th>
+          <th>Duration</th>
+          <th>Authoritative Ledger SHA-256 Fingerprint</th>
+          <th>Storage File</th>
+          <th>Integrity Status</th>
+          <th style="text-align: right;">Stream</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for seg in segments %}
+        <tr>
+          <td>
+            <strong style="color: #fff;">{{ seg.segment_label }}</strong>
+            <span style="font-size: 0.7rem; color: var(--text-secondary); display: block;">{{ seg.segment_id }}</span>
+          </td>
+          <td>{{ seg.segment_number }}</td>
+          <td style="font-family: var(--font-mono); font-size: 0.8rem;">
+            {{ "%.2f"|format(seg.start_time) }}s – {{ "%.2f"|format(seg.end_time) }}s
+          </td>
+          <td>{{ seg.duration }}s</td>
+          <td>
+            <span class="hash-font" data-full-hash="{{ seg.sha256_hash }}">
+              {{ seg.sha256_hash[:10] }}...{{ seg.sha256_hash[-6:] }}
+            </span>
+          </td>
+          <td style="font-size: 0.75rem; font-family: var(--font-mono); color: var(--text-secondary);">
+            {{ seg.file_name }}
+          </td>
+          <td>
+            {% if seg.verification_status == 'MATCH' %}
+              <span class="badge badge-match">MATCH</span>
+            {% elif seg.verification_status == 'MISMATCH' %}
+              <span class="badge badge-mismatch">MISMATCH</span>
+            {% else %}
+              <span class="badge badge-pending">REGISTERED</span>
+            {% endif %}
+          </td>
+          <td style="text-align: right;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="playSegment('{{ seg.start_time }}', '{{ seg.segment_label }}', '/stream/segment/{{ seg.segment_id }}')">
+              Play Segment
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Demo Tools Panel per §1 & §11 -->
+<div class="card demo-panel" style="border: 2px dashed #f59e0b; background-color: #161a29; margin-top: 2rem;">
+  <div class="card-header" style="border-bottom-color: rgba(245, 158, 11, 0.3);">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span class="badge" style="background: #f59e0b; color: #000; font-weight: 800;">DEMO TESTING TOOL</span>
+        <h3 class="card-title" style="color: #fbbf24; margin: 0;">Controlled Tamper Simulation (Live Demonstration)</h3>
+      </div>
+      <p class="card-subtitle" style="color: #cbd5e1; margin-top: 0.25rem;">
+        This panel is explicitly for testing and evaluating segment-level tamper localization per specification §1.
+      </p>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div style="max-width: 650px; font-size: 0.85rem; color: #94a3b8;">
+      Corrupts one segment file on disk (by appending 1 byte to the MP4 file in <code>storage/segments/</code>).
+      The blockchain ledger remains immutable. Upon re-verifying, the system will re-read disk bytes, compute the altered SHA-256, compare it against the ledger, and localize the defect to the exact segment.
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <!-- Corrupt Segment Form -->
+      <form action="/api/dev/evidence/{{ evidence.evidence_id }}/segments/corrupt" method="POST" style="display: flex; gap: 0.5rem; align-items: center;">
+        <select name="segment_id" class="form-control" style="width: auto; padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+          {% for seg in segments %}
+          <option value="{{ seg.segment_id }}" {% if seg.segment_label == 'S003' or loop.last %}selected{% endif %}>
+            Corrupt {{ seg.segment_label }}
+          </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Simulate unauthorized byte corruption on this segment disk file?')">
+          ⚡ Corrupt Segment on Disk
+        </button>
+      </form>
+
+      <!-- Restore Form -->
+      <form action="/api/dev/evidence/{{ evidence.evidence_id }}/restore" method="POST">
+        <button type="submit" class="btn btn-outline btn-sm">
+          ↺ Restore Pristine Segments
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

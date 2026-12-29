@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Integrity Verification — {{ evidence.evidence_id }}{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 800;">Cryptographic Segment Verification</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Live recomputation of SHA-256 hashes from disk bytes compared against Hyperledger Fabric-style ledger records.
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 0.5rem;">
+    <!-- Re-run verification button -->
+    <form action="/evidence/{{ evidence.evidence_id }}/verify" method="POST" style="margin: 0;">
+      <button type="submit" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Re-Execute Verification Now
+      </button>
+    </form>
+    <a href="/evidence/{{ evidence.evidence_id }}/report" class="btn btn-outline">Generate Forensic Report</a>
+    <a href="/evidence/{{ evidence.evidence_id }}" class="btn btn-outline">Back to Details</a>
+  </div>
+</div>
+
+<!-- Big Unambiguous Verification Result Banner per §9 -->
+{% if result == 'VERIFIED' %}
+<div class="card" style="background: linear-gradient(135deg, rgba(6, 78, 59, 0.4), rgba(16, 185, 129, 0.15)); border: 2px solid #059669; padding: 2rem;">
+  <div style="display: flex; align-items: center; gap: 1.25rem;">
+    <div style="width: 56px; height: 56px; border-radius: 50%; background: #059669; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.75rem; flex-shrink: 0;">
+      ✓
+    </div>
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <h2 style="font-size: 1.6rem; font-weight: 800; color: #34d399; letter-spacing: -0.02em;">
+          INTEGRITY VERIFIED
+        </h2>
+        <span class="badge badge-match" style="font-size: 0.85rem; padding: 0.25rem 0.75rem;">ALL SEGMENTS MATCH</span>
+      </div>
+      <p style="color: #cbd5e1; font-size: 0.95rem; margin-top: 0.35rem;">
+        Every byte on disk matches the authoritative SHA-256 fingerprint registered in Block #{{ ledger_record.block_height or '0' }} on the permissioned ledger. No unauthorized modification detected.
+      </p>
+      <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.5rem; font-family: var(--font-mono);">
+        Verification Timestamp: {{ verification_time }} · Examiner: {{ examiner.name }} ({{ examiner.role }}) · Custody Event Logged
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card" style="background: linear-gradient(135deg, rgba(127, 29, 29, 0.4), rgba(220, 38, 38, 0.15)); border: 2px solid #dc2626; padding: 2rem;">
+  <div style="display: flex; align-items: center; gap: 1.25rem;">
+    <div style="width: 56px; height: 56px; border-radius: 50%; background: #dc2626; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.75rem; flex-shrink: 0;">
+      ✕
+    </div>
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <h2 style="font-size: 1.6rem; font-weight: 800; color: #f87171; letter-spacing: -0.02em;">
+          TAMPER DETECTED
+        </h2>
+        <span class="badge badge-mismatch" style="font-size: 0.85rem; padding: 0.25rem 0.75rem;">
+          {{ tampered_count }} MISMATCH FOUND
+        </span>
+      </div>
+      <p style="color: #fca5a5; font-size: 0.95rem; margin-top: 0.35rem; font-weight: 600;">
+        Affected Segment(s):
+        {% for s in tampered_segments %}
+          <span style="background: #7f1d1d; color: #fff; padding: 0.15rem 0.5rem; border-radius: 4px; font-family: var(--font-mono); margin-right: 0.35rem;">
+            {{ s.segment_label }}
+          </span>
+        {% endfor %}
+      </p>
+      <p style="color: #cbd5e1; font-size: 0.85rem; margin-top: 0.35rem;">
+        A byte discrepancy was localized on the physical storage volume. The current hash of the affected segment differs from the immutable registration hash sealed on the ledger.
+      </p>
+      <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.5rem; font-family: var(--font-mono);">
+        Tamper Event Recorded to Custody Chain · Verification ID: {{ verification_id }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Segment-by-Segment Comparison Table -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Segment-by-Segment Cryptographic Comparison</h2>
+      <p class="card-subtitle">Authoritative Ledger Hash vs Disk Recomputed Hash</p>
+    </div>
+    <span style="font-size: 0.75rem; color: var(--text-secondary);">Click any hash to copy or expand</span>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Segment</th>
+          <th>Time Interval</th>
+          <th>Expected Hash (Ledger Record)</th>
+          <th>Current Hash (Recomputed from Disk)</th>
+          <th>Verification Result</th>
+          <th style="text-align: right;">Stream</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for seg in comparison %}
+        <tr {% if seg.match %}style="background: rgba(16, 185, 129, 0.02);"{% else %}style="background: rgba(239, 68, 68, 0.08);"{% endif %}>
+          <td>
+            <strong style="color: #fff;">{{ seg.segment_label }}</strong>
+            <span style="font-size: 0.7rem; color: var(--text-secondary); display: block;">{{ seg.segment_id }}</span>
+          </td>
+          <td style="font-family: var(--font-mono); font-size: 0.8rem;">
+            {{ "%.2f"|format(seg.start_time) }}s – {{ "%.2f"|format(seg.end_time) }}s
+          </td>
+          <td>
+            <span class="hash-font" data-full-hash="{{ seg.ledger_hash }}">
+              {{ seg.ledger_hash[:10] }}...{{ seg.ledger_hash[-6:] }}
+            </span>
+          </td>
+          <td>
+            <span class="hash-font" data-full-hash="{{ seg.current_hash }}" {% if not seg.match %}style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #f87171;"{% endif %}>
+              {{ seg.current_hash[:10] }}...{{ seg.current_hash[-6:] }}
+            </span>
+          </td>
+          <td>
+            {% if seg.match %}
+              <span class="badge badge-match">✓ MATCH</span>
+            {% else %}
+              <span class="badge badge-mismatch">✕ MISMATCH</span>
+              <div style="font-size: 0.7rem; color: #f87171; margin-top: 0.2rem;">Byte corruption detected</div>
+            {% endif %}
+          </td>
+          <td style="text-align: right;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="playSegment('{{ seg.start_time }}', '{{ seg.segment_label }}', '/stream/segment/{{ seg.segment_id }}')">
+              Play Segment
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick Video Player in Modal/Card for Inspecting Affected Segment -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Inspect Segment Footage</h2>
+    <span id="currentPlayingLabel" style="font-size: 0.8rem; color: #38bdf8;">Click 'Play Segment' above to stream</span>
+  </div>
+  <div style="max-width: 640px; margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color);">
+    <video id="evidenceVideoPlayer" controls style="width: 100%; aspect-ratio: 16/9; display: block;" src="/stream/evidence/{{ evidence.evidence_id }}">
+      Your browser does not support HTML5 video streaming.
+    </video>
+  </div>
+</div>
+
+<!-- Demo Tamper Controls per §1 & §11 -->
+<div class="card demo-panel" style="border: 2px dashed #f59e0b; background-color: #161a29;">
+  <div class="card-header" style="border-bottom-color: rgba(245, 158, 11, 0.3);">
+    <div style="display: flex; align-items: center; gap: 0.5rem;">
+      <span class="badge" style="background: #f59e0b; color: #000; font-weight: 800;">DEMO TESTING TOOL</span>
+      <h3 class="card-title" style="color: #fbbf24; margin: 0;">Live Demonstration Tamper Trigger</h3>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div style="font-size: 0.85rem; color: #94a3b8; max-width: 650px;">
+      Use this button to corrupt a segment on disk and immediately see the verification change to <strong>TAMPER DETECTED</strong> with the exact mismatched segment localized.
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <form action="/api/dev/evidence/{{ evidence.evidence_id }}/segments/corrupt" method="POST" style="display: flex; gap: 0.5rem; margin: 0;">
+        <select name="segment_id" class="form-control" style="width: auto; padding: 0.35rem 0.6rem; font-size: 0.8rem;">
+          {% for seg in comparison %}
+          <option value="{{ seg.segment_id }}" {% if seg.segment_label == 'S003' or loop.last %}selected{% endif %}>
+            Corrupt {{ seg.segment_label }}
+          </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-danger btn-sm">
+          ⚡ Corrupt Segment
+        </button>
+      </form>
+
+      <form action="/api/dev/evidence/{{ evidence.evidence_id }}/restore" method="POST" style="margin: 0;">
+        <button type="submit" class="btn btn-outline btn-sm">
+          ↺ Restore Pristine
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

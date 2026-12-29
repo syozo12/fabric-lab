@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — CCS ChainGuard Vault{% endblock %}
+
+{% block content %}
+{% if current_user.role == 'forensic' %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 700;">Forensic Dashboard</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Role: {% if current_user.username == 'forensic1' %}Dr. Elena Rostova{% else %}{{ current_user.name }}{% endif %} (Forensic)
+    </p>
+  </div>
+</div>
+
+{% set forensic_status = namespace(incoming=0, awaiting=0, verified=0, tampered=0) %}
+{% if evidence_list %}
+  {% set forensic_status.incoming = evidence_list|length %}
+  {% for ev in evidence_list %}
+    {% if ev.integrity_status == 'VERIFIED' %}
+      {% set forensic_status.verified = forensic_status.verified + 1 %}
+    {% elif ev.integrity_status in ['TAMPERED', 'TAMPER_DETECTED'] %}
+      {% set forensic_status.tampered = forensic_status.tampered + 1 %}
+    {% elif current_user.role == 'admin' %}
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+      <div>
+        <h1 style="font-size: 1.5rem; font-weight: 700;">Auditor Dashboard</h1>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+          Role: System Auditor (Read-Only)
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom: 1.5rem;">
+      <div class="card" style="margin: 0; padding: 1.25rem;">
+        <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Registered Evidence</div>
+        <div style="font-size: 1.85rem; font-weight: 800; color: #fff; margin-top: 0.25rem;">{{ stats.total_evidence }}</div>
+      </div>
+      <div class="card" style="margin: 0; padding: 1.25rem;">
+        <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Ledger Height</div>
+        <div style="font-size: 1.85rem; font-weight: 800; color: #fbbf24; margin-top: 0.25rem;">{{ stats.ledger_height }}</div>
+      </div>
+      <div class="card" style="margin: 0; padding: 1.25rem;">
+        <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Verified by Lab</div>
+        <div style="font-size: 1.85rem; font-weight: 800; color: #34d399; margin-top: 0.25rem;">{{ stats.verified_count }}</div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 1.5rem;">
+      <div class="card" style="margin: 0;">
+        <div class="card-header"><div><h2 class="card-title">Registered Evidence (Ready for Transfer)</h2></div></div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>EVIDENCE ID</th><th>CAMERA</th><th>SEGMENTS</th></tr></thead>
+            <tbody>
+              {% if evidence_list %}
+                {% for ev in evidence_list %}
+                <tr>
+                  <td><a href="/evidence/{{ ev.evidence_id }}" style="font-weight: 700; color: #38bdf8; text-decoration: none;">{{ ev.evidence_id }}</a></td>
+                  <td>{{ ev.ccs_id or ev.location or 'Direct Upload' }}</td>
+                  <td><strong style="color: #fff;">{{ ev.segment_count }}</strong></td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr><td colspan="3" style="text-align: center; padding: 2rem 1rem; color: var(--text-secondary);">No registered evidence</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin: 0;">
+        <div class="card-header"><div><h2 class="card-title">Latest Lab Results</h2></div></div>
+        <div class="table-container">
+          <table>
+            <thead><tr><th>EVIDENCE ID</th><th>RESULT</th></tr></thead>
+            <tbody>
+              {% set verified_results = namespace(count=0) %}
+              {% if evidence_list %}
+                {% for ev in evidence_list %}
+                  {% if ev.integrity_status == 'VERIFIED' %}
+                    {% set verified_results.count = verified_results.count + 1 %}
+                    <tr>
+                      <td><a href="/evidence/{{ ev.evidence_id }}" style="font-weight: 700; color: #38bdf8; text-decoration: none;">{{ ev.evidence_id }}</a></td>
+                      <td><span class="badge badge-match">VERIFIED</span></td>
+                    </tr>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+              {% if verified_results.count == 0 %}
+                <tr><td colspan="2" style="text-align: center; padding: 2rem 1rem; color: var(--text-secondary);">No lab results yet</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% else %}
+      {% set forensic_status.awaiting = forensic_status.awaiting + 1 %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+<div class="grid-4" style="margin-bottom: 1.5rem;">
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Incoming (Handed Over)</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #fff; margin-top: 0.25rem;">{{ forensic_status.incoming }}</div>
+  </div>
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Awaiting Verification</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #fbbf24; margin-top: 0.25rem;">{{ forensic_status.awaiting }}</div>
+  </div>
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Verified</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #34d399; margin-top: 0.25rem;">{{ forensic_status.verified }}</div>
+  </div>
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Tamper Detected</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #f87171; margin-top: 0.25rem;">{{ forensic_status.tampered }}</div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 1.5rem;">
+  <div>
+    <div class="card" style="margin: 0 0 1.5rem;">
+      <div class="card-header">
+        <div><h2 class="card-title">Incoming Evidence</h2></div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th>EVIDENCE ID</th><th>CAMERA</th><th>TRANSFER TIME</th><th>ACTION</th></tr>
+          </thead>
+          <tbody>
+            {% if evidence_list %}
+              {% for ev in evidence_list %}
+              <tr>
+                <td><a href="/evidence/{{ ev.evidence_id }}" style="font-weight: 700; color: #38bdf8; text-decoration: none;">{{ ev.evidence_id }}</a></td>
+                <td>{{ ev.ccs_id or ev.location or 'Direct Upload' }}</td>
+                <td style="font-family: var(--font-mono); font-size: 0.8rem;">{{ ev.created_at[:19] }}</td>
+                <td><a href="/evidence/{{ ev.evidence_id }}/verify" class="btn btn-success btn-sm">Verify</a></td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="4" style="text-align: center; padding: 2rem 1rem; color: var(--text-secondary);">No evidence awaiting action</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin: 0;">
+      <div class="card-header">
+        <div><h2 class="card-title">Awaiting Verification</h2></div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th>EVIDENCE ID</th><th>CAMERA</th><th>ACTION</th></tr>
+          </thead>
+          <tbody>
+            {% set awaiting_results = namespace(count=0) %}
+            {% if evidence_list %}
+              {% for ev in evidence_list %}
+                {% if ev.integrity_status not in ['VERIFIED', 'TAMPERED', 'TAMPER_DETECTED'] %}
+                  {% set awaiting_results.count = awaiting_results.count + 1 %}
+                  <tr>
+                    <td><a href="/evidence/{{ ev.evidence_id }}" style="font-weight: 700; color: #38bdf8; text-decoration: none;">{{ ev.evidence_id }}</a></td>
+                    <td>{{ ev.ccs_id or ev.location or 'Direct Upload' }}</td>
+                    <td><a href="/evidence/{{ ev.evidence_id }}/verify" class="btn btn-success btn-sm">Verify</a></td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if awaiting_results.count == 0 %}
+              <tr><td colspan="3" style="text-align: center; padding: 2rem 1rem; color: var(--text-secondary);">No evidence awaiting action</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin: 0;">
+    <div class="card-header">
+      <div><h2 class="card-title">Recent Activity</h2></div>
+    </div>
+    {% if events %}
+      <div style="display: grid; gap: 0.75rem;">
+        {% for ev in events[:8] %}
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+          <div style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-secondary);">{{ ev.timestamp }}</div>
+          <div style="font-size: 0.82rem; margin-top: 0.25rem;">{{ ev.event_type }}</div>
+          <a href="/evidence/{{ ev.evidence_id }}" style="display: inline-block; margin-top: 0.25rem; color: #38bdf8; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; text-decoration: none;">{{ ev.evidence_id }}</a>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color: var(--text-secondary); text-align: center; padding: 2rem 1rem;">No recent activity</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+  <div>
+    <h1 style="font-size: 1.5rem; font-weight: 700;">Police Dashboard</h1>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+      Role: {% if current_user.username == 'officer1' %}Officer James Vance{% else %}{{ current_user.name }}{% endif %} ({{ current_user.role|capitalize }})
+    </p>
+  </div>
+</div>
+
+<!-- Key Metrics Overview -->
+<div class="grid-3" style="margin-bottom: 1.5rem;">
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Registered Evidence</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #fff; margin-top: 0.25rem;">{{ stats.total_evidence }}</div>
+  </div>
+
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Ledger Height</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #fbbf24; margin-top: 0.25rem;">{{ stats.ledger_height }}</div>
+  </div>
+
+  <div class="card" style="margin: 0; padding: 1.25rem;">
+    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">Verified by Lab</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #34d399; margin-top: 0.25rem;">{{ stats.verified_count }}</div>
+  </div>
+</div>
+
+<!-- Two-Column Police Dashboard -->
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 1.5rem;">
+  <div class="card" style="margin: 0;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Registered Evidence (Ready for Transfer)</h2>
+      </div>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>EVIDENCE ID</th>
+            <th>CAMERA</th>
+            <th>SEGMENTS</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if evidence_list %}
+            {% for ev in evidence_list %}
+            <tr>
+              <td>
+                <a href="/evidence/{{ ev.evidence_id }}" style="font-weight: 700; color: #38bdf8; text-decoration: none;">
+                  {{ ev.evidence_id }}
+                </a>
+              </td>
+              <td>{{ ev.ccs_id or ev.location or 'Direct Upload' }}</td>
+              <td><strong style="color: #fff;">{{ ev.segment_count }}</strong></td>
+              <td>
+                <a href="/evidence-transfer?evidence_id={{ ev.evidence_id }}" class="btn btn-primary btn-sm">Transfer</a>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; padding: 2rem 1rem; color: var(--text-secondary);">
+                No registered evidence
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin: 0;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Latest Lab Results</h2>
+      </div>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>EVIDENCE ID</th>
+            <th>RESULT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set verified_results = namespace(count=0) %}
+          {% if evidence_list %}
+            {% for ev in evidence_list %}
+              {% if ev.integrity_status == 'VERIFIED' %}
+                {% set verified_results.count = verified_results.count + 1 %}
+                <tr>
+                  <td>
+                    <a href="/evidence/{{ ev.evidence_id }}/verify" style="font-weight: 700; color: #38bdf8; text-decoration: none;">
+                      {{ ev.evidence_id }}
+                    </a>
+                  </td>
+                  <td><span class="badge badge-match">VERIFIED</span></td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% if verified_results.count == 0 %}
+            <tr>
+              <td colspan="2" style="text-align: center; padding: 2rem 1rem; color: var(--text-secondary);">
+                No lab results yet
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
