@@ -24,6 +24,17 @@
   </div>
 </div>
 
+{% if ledger_errors %}
+<div class="alert alert-warning">
+  <strong>Some custody history could not be loaded from Fabric:</strong>
+  <ul>
+    {% for error in ledger_errors %}
+    <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 <div class="card">
   <div class="card-header">
     <div>
@@ -60,18 +71,18 @@
               </a>
             </td>
             <td>
-              {% if ev.event_type == 'Registered' %}
+              {% if ev.event_type == 'REGISTERED' %}
                 <span class="badge badge-registered">REGISTERED</span>
-              {% elif ev.event_type == 'Verified' %}
+              {% elif ev.event_type == 'VERIFICATION_VERIFIED' %}
                 <span class="badge badge-match">VERIFIED</span>
-              {% elif ev.event_type == 'Tamper Detected' %}
+              {% elif ev.event_type == 'VERIFICATION_TAMPER_DETECTED' %}
                 <span class="badge badge-mismatch">TAMPER DETECTED</span>
-              {% elif ev.event_type == 'Assigned' %}
-                <span class="badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">ASSIGNED</span>
-              {% elif ev.event_type == 'Analyzed' %}
-                <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">ANALYZED</span>
+              {% elif ev.event_type == 'TRANSFERRED_TO_LAB' %}
+                <span class="badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">TRANSFERRED TO LAB</span>
+              {% elif ev.event_type == 'RECEIVED_BY_FORENSICS' %}
+                <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">RECEIVED BY FORENSICS</span>
               {% else %}
-                <span class="badge" style="background: rgba(100, 116, 139, 0.2); color: #cbd5e1;">{{ ev.event_type }}</span>
+                <span class="badge" style="background: rgba(100, 116, 139, 0.2); color: #cbd5e1;">{{ ev.event_type_label }}</span>
               {% endif %}
             </td>
             <td><strong style="color: #fff;">{{ ev.user_name }}</strong></td>

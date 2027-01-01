@@ -31,7 +31,6 @@
       <thead>
         <tr>
           <th>Evidence ID</th>
-          <th>Camera</th>
           <th>Time Window</th>
           <th>Segments</th>
           <th>Registered By</th>
@@ -49,14 +48,14 @@
                 {{ ev.evidence_id }}
               </a>
             </td>
-            <td>
-              {% if ev.source_type == 'ccs' %}
-                <span class="badge" style="background: rgba(30, 64, 175, 0.35); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);">{{ ev.ccs_id or 'CCS' }}</span>
+            <td style="font-family: var(--font-mono); font-size: 0.8rem;">
+              {% if ev.duration_sec %}
+                {{ ev.start_time }} – {{ ev.end_time }}
+                ({{ "%.2f"|format(ev.duration_sec) }}s{% if ev.duration_source == 'segment_estimate' %}, estimated{% endif %})
               {% else %}
-                <span class="badge" style="background: rgba(30, 64, 175, 0.35); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);">{{ ev.ccs_id or 'Upload' }}</span>
+                Duration unavailable
               {% endif %}
             </td>
-            <td style="font-family: var(--font-mono); font-size: 0.8rem;">{{ ev.start_time }} – {{ ev.end_time }}</td>
             <td><strong style="color: #fff;">{{ ev.segment_count }}</strong></td>
             <td>{{ ev.creator_name or 'Police Investigator' }}</td>
             <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary);">{{ ev.created_at[:19] }}</td>
@@ -79,7 +78,7 @@
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="8" style="text-align: center; padding: 2.5rem; color: var(--text-secondary);">
+            <td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-secondary);">
               No evidence packages found. Create one from CCS Recordings or Upload.
             </td>
           </tr>

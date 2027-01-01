@@ -13,7 +13,11 @@
       <a href="/ccs/recordings" class="btn btn-outline btn-sm">Switch to CCS Cameras</a>
     </div>
 
-    <form action="/evidence/upload/process" method="POST" enctype="multipart/form-data">
+    <form
+      action="{{ url_for('evidence_upload_process', u=current_user.username if current_user else None) }}"
+      method="POST"
+      enctype="multipart/form-data"
+    >
       <div class="form-group">
         <label class="form-label" for="evidenceFile">Select Video File (.mp4, .mov, .mkv)</label>
         <div style="border: 2px dashed var(--border-highlight); border-radius: 8px; padding: 2rem; text-align: center; background-color: #0f172a; cursor: pointer;" onclick="document.getElementById('evidenceFile').click()">

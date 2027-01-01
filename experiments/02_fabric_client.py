@@ -132,7 +132,7 @@ def _first_length_delimited(message: bytes, field_number: int) -> bytes | None:
 def _block_transaction_ids(block_bytes: bytes, marker: bytes) -> list[str]:
     block_data = _first_length_delimited(block_bytes, 2)
     if block_data is None:
-        raise ValueError("fetched block has no data")
+        return []
 
     transaction_ids: list[str] = []
     for envelope in _length_delimited(block_data, 1):
@@ -274,6 +274,19 @@ class FabricClient:
         except json.JSONDecodeError:
             return output
 
+    @staticmethod
+    def _is_missing_evidence_error(output: str, evidence_id: str) -> bool:
+        message = re.search(
+            r'message:\s*"Evidence ([^"\r\n]+) does not exist"',
+            output,
+        )
+        if message is not None and message.group(1) == evidence_id:
+            return True
+        return output.strip() in {
+            f"Evidence {evidence_id} does not exist",
+            f"Error: Evidence {evidence_id} does not exist",
+        }
+
     def query(self, function: str, evidence_id: str) -> dict[str, Any]:
         if function not in (
             "GetVerificationData",
@@ -314,6 +327,19 @@ class FabricClient:
             self.peer_tls_root,
         ]
         result = self._run(command)
+        if not result["ok"] and self._is_missing_evidence_error(
+            str(result.get("error", "")),
+            evidence_id,
+        ):
+            result.update(
+                {
+                    "error": f"Evidence {evidence_id} is not anchored on {CHANNEL}",
+                    "not_found": True,
+                    "state": "NOT_ANCHORED",
+                    "status": "PENDING",
+                }
+            )
+            return result
         if result["ok"]:
             result["transaction_id_note"] = (
                 "Read-only evaluate call; the peer CLI does not expose its proposal "

@@ -6,132 +6,116 @@
 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
   <div>
     <h1 style="font-size: 1.5rem; font-weight: 800;">
-      Blockchain Ledger Explorer
+      Fabric Ledger Records
       <span class="badge badge-registered" style="vertical-align: middle; margin-left: 0.5rem;">Channel: evidence-channel</span>
     </h1>
     <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
-      Immutable, cryptographically chained block ledger storing evidence manifests, segment fingerprints, and custody events.
+      Evidence manifests read from the live evidence-channel ledger.
     </p>
   </div>
 
   <div style="display: flex; gap: 0.5rem; align-items: center;">
-    {% if integrity.valid %}
     <span class="badge badge-match" style="font-size: 0.85rem; padding: 0.35rem 0.85rem;">
-      ✓ CHAIN CRYPTOGRAPHICALLY VALID ({{ integrity.total_blocks }} BLOCKS)
+      {{ records|length }} EVIDENCE RECORDS LOADED
     </span>
-    {% else %}
-    <span class="badge badge-mismatch" style="font-size: 0.85rem; padding: 0.35rem 0.85rem;">
-      ✕ CHAIN INTEGRITY VIOLATION
-    </span>
-    {% endif %}
   </div>
 </div>
 
 <div class="card" style="border-left: 4px solid #38bdf8;">
   <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
-    <strong>Architecture Note:</strong> In accordance with Hyperledger Fabric design principles, video media is stored off-chain in physical storage partitions. Only transaction envelopes containing sequence metadata, segment SHA-256 digests, and digitally signed custody events are committed to this ledger. Each block cryptographically seals the preceding block hash.
+    <strong>Architecture Note:</strong> Video media remains off-chain. Evidence manifests and segment SHA-256 digests below are queried from Fabric chaincode; custody events are shown on the Chain of Custody page.
   </p>
 </div>
 
+{% if ledger_errors %}
+<div class="alert alert-warning">
+  <strong>Some ledger records could not be loaded:</strong>
+  <ul>
+    {% for error in ledger_errors %}
+    <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if pending_evidence_ids %}
+<div class="alert alert-warning">
+  <strong>Local evidence pending ledger anchoring:</strong>
+  <ul>
+    {% for evidence_id in pending_evidence_ids %}
+    <li style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      <span>
+        <a href="/evidence/{{ evidence_id }}">{{ evidence_id }}</a>
+        — NOT_ANCHORED / PENDING
+      </span>
+      {% if current_user and current_user.role in ['police', 'admin'] %}
+      <form method="post" action="{{ url_for('evidence_reanchor', evidence_id=evidence_id, u=request.args.get('u')) }}">
+        <button type="submit" class="btn btn-outline btn-sm">Retry anchoring</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Committed Ledger Blocks (Latest to Genesis)</h2>
-    <span style="font-size: 0.75rem; color: var(--text-secondary);">Click any hash to copy</span>
+    <h2 class="card-title">Evidence Manifests on Fabric</h2>
+    <span style="font-size: 0.75rem; color: var(--text-secondary);">Queried from the live ledger</span>
   </div>
 
   <div class="table-container">
     <table>
       <thead>
         <tr>
-          <th>Height</th>
-          <th>Tx Type</th>
-          <th>Evidence Ref</th>
-          <th>Transaction ID</th>
-          <th>Block Hash (SHA-256)</th>
-          <th>Previous Hash</th>
-          <th>Timestamp (UTC)</th>
-          <th style="text-align: right;">Payload</th>
+          <th>Evidence ID</th>
+          <th>Registered By</th>
+          <th>Segments</th>
+          <th>Source SHA-256</th>
+          <th>Registered At (UTC)</th>
+          <th style="text-align: right;">Manifest</th>
         </tr>
       </thead>
       <tbody>
-        {% for block in blocks %}
+        {% for record in records %}
         <tr>
           <td>
-            <strong style="color: #fbbf24;">#{{ block.block_height }}</strong>
+            <a href="/evidence/{{ record.evidence_id }}" style="color: #38bdf8; font-weight: 700; text-decoration: none;">
+              {{ record.evidence_id }}
+            </a>
           </td>
-          <td>
-            {% if block.tx_type == 'GENESIS' %}
-              <span class="badge" style="background: rgba(148, 163, 184, 0.2); color: #94a3b8;">GENESIS</span>
-            {% elif block.tx_type == 'REGISTER_EVIDENCE' %}
-              <span class="badge badge-registered">REGISTER EVIDENCE</span>
-            {% elif block.tx_type == 'CUSTODY_EVENT' %}
-              <span class="badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">CUSTODY EVENT</span>
+          <td>{{ record.created_by or 'Unknown' }}</td>
+          <td>{{ record.segments|length }}</td>
+          <td class="hash-font">
+            {% if record.source_sha256_display %}
+              {{ record.source_sha256_display }}
+              {% if record.source_sha256_origin != 'FABRIC' %}
+              <small style="display: block; color: var(--text-secondary);">LOCAL FALLBACK (not on Fabric)</small>
+              {% endif %}
             {% else %}
-              <span class="badge">{{ block.tx_type }}</span>
+              <span class="badge badge-pending">MISSING / PENDING</span>
+              <small style="display: block; color: var(--text-secondary);">No source video or hash found locally</small>
             {% endif %}
           </td>
-          <td>
-            {% if block.evidence_id %}
-              <a href="/evidence/{{ block.evidence_id }}" style="color: #38bdf8; font-weight: 700; text-decoration: none;">
-                {{ block.evidence_id }}
-              </a>
-            {% else %}
-              <span style="color: var(--text-muted);">—</span>
-            {% endif %}
-          </td>
-          <td>
-            <span class="hash-font" data-full-hash="{{ block.tx_id }}">
-              {{ block.tx_id[:12] }}...
-            </span>
-          </td>
-          <td>
-            <span class="hash-font" data-full-hash="{{ block.block_hash }}">
-              {{ block.block_hash[:10] }}...{{ block.block_hash[-6:] }}
-            </span>
-          </td>
-          <td>
-            <span class="hash-font" data-full-hash="{{ block.previous_hash }}">
-              {{ block.previous_hash[:10] }}...{{ block.previous_hash[-6:] }}
-            </span>
-          </td>
-          <td style="font-family: var(--font-mono); font-size: 0.775rem; color: var(--text-secondary);">
-            {{ block.timestamp }}
-          </td>
+          <td>{{ record.registration_timestamp or 'Timestamp unavailable' }}</td>
           <td style="text-align: right;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="inspectPayload('{{ block.block_height }}', '{{ block.tx_type }}', {{ block.payload_json|tojson }})">
-              Inspect
-            </button>
+            <details>
+              <summary class="btn btn-outline btn-sm" style="display: inline-block;">View</summary>
+              <pre style="white-space: pre-wrap; text-align: left;">{{ record|tojson(indent=2) }}</pre>
+            </details>
           </td>
         </tr>
         {% endfor %}
+        {% if not records %}
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+            No anchored evidence records are currently available.
+          </td>
+        </tr>
+        {% endif %}
       </tbody>
     </table>
   </div>
 </div>
-
-<!-- Modal for Inspecting Block Payload -->
-<div id="payloadModal" class="card" style="display: none; position: fixed; top: 10%; left: 50%; transform: translateX(-50%); width: 90%; max-width: 700px; z-index: 1000; box-shadow: 0 20px 40px rgba(0,0,0,0.8); border: 1px solid var(--accent-blue);">
-  <div class="card-header">
-    <h2 class="card-title" id="payloadTitle">Block Payload</h2>
-    <button type="button" class="btn btn-outline btn-sm" onclick="closePayloadModal()">&times; Close</button>
-  </div>
-  <pre id="payloadContent" style="background: #000; padding: 1rem; border-radius: 6px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; color: #38bdf8; max-height: 400px;"></pre>
-</div>
-
-<script>
-function inspectPayload(height, type, payload) {
-  document.getElementById('payloadTitle').innerText = `Block #${height} Payload (${type})`;
-  try {
-    const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
-    document.getElementById('payloadContent').innerText = JSON.stringify(parsed, null, 2);
-  } catch (e) {
-    document.getElementById('payloadContent').innerText = payload;
-  }
-  document.getElementById('payloadModal').style.display = 'block';
-}
-
-function closePayloadModal() {
-  document.getElementById('payloadModal').style.display = 'none';
-}
-</script>
 {% endblock %}

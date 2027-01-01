@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
+import math
 import os
 import re
 import shutil
@@ -17,11 +19,13 @@ from typing import Any
 
 from flask import (
     Flask,
+    flash,
     jsonify,
     redirect,
     render_template,
     request,
     send_from_directory,
+    url_for,
 )
 from werkzeug.datastructures import FileStorage
 
@@ -31,8 +35,13 @@ CLIENT_PATH = ROOT / "experiments" / "02_fabric_client.py"
 STORAGE_ROOT = ROOT / "offchain_storage"
 EVIDENCE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 SEGMENT_PATTERN = re.compile(r"^S([1-9][0-9]*)\.mp4$")
+SHA256_PATTERN = re.compile(r"^[0-9a-fA-F]{64}$")
+VIDEO_SUFFIXES = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".webm"}
 SEGMENT_SECONDS = 10
 FFMPEG_TIMEOUT_SECONDS = int(os.environ.get("FFMPEG_TIMEOUT_SECONDS", "3600"))
+MAX_UPLOAD_SIZE_BYTES = int(
+    os.environ.get("MAX_UPLOAD_SIZE_BYTES", str(250 * 1024 * 1024))
+)
 
 
 def _load_fabric_module() -> Any:
@@ -66,6 +75,7 @@ for msp_id, variable in (("Org1MSP", "org1_client"), ("Org2MSP", "org2_client"))
 app = Flask(__name__)
 app.json.sort_keys = False
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "ccems-local-development")
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_SIZE_BYTES
 
 
 def _json_error(message: str, status_code: int, **details: Any):
@@ -154,6 +164,379 @@ def _segment_video(source: Path, output_directory: Path) -> list[Path]:
     return segments
 
 
+def _probe_video_duration(path: Path) -> float | None:
+    ffprobe = os.environ.get("FFPROBE", "ffprobe")
+    command = [
+        ffprobe,
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration:stream=codec_type,duration",
+        "-of",
+        "json",
+        str(path),
+    ]
+    try:
+        result = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    try:
+        probe = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(probe, dict):
+        return None
+
+    streams = probe.get("streams", [])
+    if not isinstance(streams, list):
+        streams = []
+    video_stream = next(
+        (
+            stream
+            for stream in streams
+            if isinstance(stream, dict) and stream.get("codec_type") == "video"
+        ),
+        {},
+    )
+    format_info = probe.get("format", {})
+    if not isinstance(format_info, dict):
+        format_info = {}
+    for value in (format_info.get("duration"), video_stream.get("duration")):
+        try:
+            duration = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(duration) and duration > 0:
+            return duration
+    return None
+
+
+def _format_timecode(seconds: float) -> str:
+    total_seconds = max(0, math.floor(seconds + 0.5))
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, seconds_part = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds_part:02d}"
+
+
+def _finite_number(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _segment_timing(segment_durations: list[float]) -> list[dict[str, float]]:
+    timings = []
+    start_time = 0.0
+    for duration in segment_durations:
+        end_time = start_time + duration
+        timings.append(
+            {
+                "start_time": round(start_time, 3),
+                "end_time": round(end_time, 3),
+                "duration": round(duration, 3),
+            }
+        )
+        start_time = end_time
+    return timings
+
+
+def _resolve_video_timing(
+    source: Path, segment_paths: list[Path]
+) -> dict[str, Any]:
+    source_duration = _probe_video_duration(source)
+    if source_duration is not None:
+        segment_durations = [
+            min(SEGMENT_SECONDS, max(0.0, source_duration - index * SEGMENT_SECONDS))
+            for index in range(len(segment_paths))
+        ]
+        duration_source = "ffprobe_source"
+        duration_sec = source_duration
+    else:
+        probed_durations = [
+            _probe_video_duration(segment_path) for segment_path in segment_paths
+        ]
+        segment_durations = [
+            duration if duration is not None else float(SEGMENT_SECONDS)
+            for duration in probed_durations
+        ]
+        duration_source = (
+            "ffprobe_segments"
+            if all(duration is not None for duration in probed_durations)
+            else "segment_estimate"
+        )
+        duration_sec = sum(segment_durations)
+
+    duration_sec = round(duration_sec, 3)
+    return {
+        "duration_sec": duration_sec,
+        "duration_source": duration_source,
+        "start_time": "00:00:00",
+        "end_time": _format_timecode(duration_sec),
+        "start_time_sec": 0.0,
+        "end_time_sec": duration_sec,
+        "segment_timings": _segment_timing(segment_durations),
+    }
+
+
+def _read_ingest_manifest(evidence_directory: Path) -> dict[str, Any] | None:
+    manifest_path = evidence_directory / "manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return manifest if isinstance(manifest, dict) else None
+
+
+def _local_source_file(
+    evidence_directory: Path,
+    manifest: dict[str, Any] | None,
+) -> Path | None:
+    source_metadata = manifest.get("source_metadata") if manifest else None
+    file_name = source_metadata.get("file_name") if isinstance(source_metadata, dict) else None
+    if (
+        isinstance(file_name, str)
+        and file_name not in {"", ".", ".."}
+        and Path(file_name).name == file_name
+        and "\\" not in file_name
+        and Path(file_name).suffix.lower() in VIDEO_SUFFIXES
+    ):
+        candidate = evidence_directory / file_name
+        if candidate.is_file() and not SEGMENT_PATTERN.fullmatch(candidate.name):
+            return candidate
+
+    candidates = [
+        path
+        for path in evidence_directory.iterdir()
+        if path.is_file()
+        and path.name != "manifest.json"
+        and not SEGMENT_PATTERN.fullmatch(path.name)
+        and path.suffix.lower() in VIDEO_SUFFIXES
+    ] if evidence_directory.is_dir() else []
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _source_sha256_fallback(
+    evidence_directory: Path,
+    ledger_record: dict[str, Any] | None = None,
+) -> tuple[str | None, str | None]:
+    ledger_hash = ledger_record.get("source_sha256") if ledger_record else None
+    if isinstance(ledger_hash, str) and SHA256_PATTERN.fullmatch(ledger_hash):
+        return ledger_hash, "FABRIC"
+
+    manifest = _read_ingest_manifest(evidence_directory)
+    manifest_hash = manifest.get("source_sha256") if manifest else None
+    if isinstance(manifest_hash, str) and SHA256_PATTERN.fullmatch(manifest_hash):
+        return manifest_hash, "LOCAL MANIFEST"
+
+    source_file = _local_source_file(evidence_directory, manifest)
+    if source_file is not None:
+        return _sha256_file(source_file), "LOCAL SOURCE FILE"
+    return None, None
+
+
+def _ledger_manifest_error(record: dict[str, Any], evidence_id: str) -> str | None:
+    if record.get("evidence_id") != evidence_id:
+        return "GetEvidence returned a manifest for a different evidence_id"
+    segments = record.get("segments")
+    if not isinstance(segments, list):
+        return "GetEvidence returned a manifest without a segment list"
+    segment_count = record.get("segment_count")
+    if type(segment_count) is not int or segment_count != len(segments):
+        return "Ledger segment_count does not match the manifest segment list"
+    for index, segment in enumerate(segments, start=1):
+        if (
+            not isinstance(segment, dict)
+            or not isinstance(segment.get("segment_id"), str)
+            or not isinstance(segment.get("sha256_hash"), str)
+            or not SHA256_PATTERN.fullmatch(segment["sha256_hash"])
+        ):
+            return f"Ledger manifest contains an invalid segment at index {index}"
+    return None
+
+
+def _build_reanchor_manifest(
+    evidence_id: str,
+    evidence_directory: Path,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    segment_paths = sorted(
+        (
+            path
+            for path in evidence_directory.iterdir()
+            if path.is_file() and SEGMENT_PATTERN.fullmatch(path.name)
+        ),
+        key=lambda path: int(SEGMENT_PATTERN.fullmatch(path.name).group(1)),
+    )
+    if not segment_paths:
+        raise ValueError("No local video segments are available to anchor")
+
+    timing = _local_video_timing(evidence_directory, segment_paths)
+    segment_timings = timing["segment_timings"]
+    if len(segment_timings) != len(segment_paths):
+        raise ValueError("Could not determine timing for every local segment")
+
+    prior_manifest = _read_ingest_manifest(evidence_directory) or {}
+    source_metadata = prior_manifest.get("source_metadata")
+    if not isinstance(source_metadata, dict):
+        source_metadata = {
+            "file_name": "Recovered local segments",
+            "content_type": "video/mp4",
+        }
+    payload: dict[str, Any] = {
+        "evidence_id": evidence_id,
+        "created_by": (
+            prior_manifest.get("created_by")
+            if isinstance(prior_manifest.get("created_by"), str)
+            and prior_manifest["created_by"].strip()
+            else "police-dashboard-recovery"
+        ),
+        "source_metadata": source_metadata,
+        "duration_sec": timing["duration_sec"],
+        "duration": timing["duration_sec"],
+        "duration_source": timing["duration_source"],
+        "start_time": timing["start_time"],
+        "end_time": timing["end_time"],
+        "start_time_sec": timing.get("start_time_sec", 0.0),
+        "end_time_sec": timing.get("end_time_sec", timing["duration_sec"]),
+        "segment_count": len(segment_paths),
+        "segments": [
+            {
+                "segment_id": path.stem,
+                "segment_number": int(SEGMENT_PATTERN.fullmatch(path.name).group(1)),
+                "sha256_hash": _sha256_file(path),
+                **segment_timing,
+            }
+            for path, segment_timing in zip(segment_paths, segment_timings)
+        ],
+    }
+    for optional_field in ("source_type", "ccs_id", "recording_id", "location", "created_at"):
+        value = prior_manifest.get(optional_field)
+        if value is not None:
+            payload[optional_field] = value
+
+    source_hash, _ = _source_sha256_fallback(evidence_directory)
+    if source_hash is not None:
+        payload["source_sha256"] = source_hash
+
+    manifest = {**payload, "segment_timings": segment_timings}
+    return payload, manifest
+
+
+def _local_video_timing(
+    evidence_directory: Path,
+    segment_paths: list[Path],
+) -> dict[str, Any]:
+    manifest = _read_ingest_manifest(evidence_directory)
+    if manifest is not None:
+        duration_sec = _finite_number(manifest.get("duration_sec"))
+        if duration_sec is not None and duration_sec > 0:
+            segment_timings = manifest.get("segment_timings")
+            validated_timings: list[dict[str, float]] = []
+            if isinstance(segment_timings, list) and len(segment_timings) == len(
+                segment_paths
+            ):
+                for item in segment_timings:
+                    if not isinstance(item, dict):
+                        break
+                    start_time = _finite_number(item.get("start_time"))
+                    end_time = _finite_number(item.get("end_time"))
+                    segment_duration = _finite_number(item.get("duration"))
+                    if (
+                        start_time is None
+                        or end_time is None
+                        or segment_duration is None
+                        or start_time < 0
+                        or end_time < start_time
+                        or segment_duration < 0
+                    ):
+                        break
+                    validated_timings.append(
+                        {
+                            "start_time": start_time,
+                            "end_time": end_time,
+                            "duration": segment_duration,
+                        }
+                    )
+            if len(validated_timings) == len(segment_paths):
+                start_time = manifest.get("start_time")
+                end_time = manifest.get("end_time")
+                duration_source = manifest.get("duration_source")
+                return {
+                    "duration_sec": duration_sec,
+                    "duration_source": (
+                        duration_source
+                        if isinstance(duration_source, str)
+                        else "manifest"
+                    ),
+                    "start_time": start_time if isinstance(start_time, str) else "00:00:00",
+                    "end_time": (
+                        end_time
+                        if isinstance(end_time, str)
+                        else _format_timecode(duration_sec)
+                    ),
+                    "segment_timings": validated_timings,
+                }
+            segment_durations = [
+                min(
+                    SEGMENT_SECONDS,
+                    max(0.0, duration_sec - index * SEGMENT_SECONDS),
+                )
+                for index in range(len(segment_paths))
+            ]
+            duration_source = manifest.get("duration_source")
+            return {
+                "duration_sec": duration_sec,
+                "duration_source": (
+                    duration_source
+                    if isinstance(duration_source, str)
+                    else "manifest"
+                ),
+                "start_time": "00:00:00",
+                "end_time": _format_timecode(duration_sec),
+                "segment_timings": _segment_timing(segment_durations),
+            }
+
+    if not segment_paths:
+        return {
+            "duration_sec": None,
+            "duration_source": "unavailable",
+            "start_time": "00:00:00",
+            "end_time": "Duration unavailable",
+            "segment_timings": [],
+        }
+
+    probed_durations = [
+        _probe_video_duration(segment_path) for segment_path in segment_paths
+    ]
+    segment_durations = [
+        duration if duration is not None else float(SEGMENT_SECONDS)
+        for duration in probed_durations
+    ]
+    duration_sec = round(sum(segment_durations), 3)
+    return {
+        "duration_sec": duration_sec,
+        "duration_source": (
+            "ffprobe_segments"
+            if all(duration is not None for duration in probed_durations)
+            else "segment_estimate"
+        ),
+        "start_time": "00:00:00",
+        "end_time": _format_timecode(duration_sec),
+        "segment_timings": _segment_timing(segment_durations),
+    }
+
+
 def _save_upload(upload: FileStorage | None, target: Path) -> None:
     if upload is not None:
         upload.save(target)
@@ -173,6 +556,115 @@ def _available_client(msp_id: str) -> Any:
     return client
 
 
+def _ledger_evidence_record(
+    evidence_id: str, client: Any
+) -> tuple[dict[str, Any] | None, str | None]:
+    result = client.query("GetEvidence", evidence_id)
+    if result.get("state") == "NOT_ANCHORED":
+        return None, None
+    if not result.get("ok"):
+        return None, str(result.get("error", "GetEvidence failed"))
+    record = result.get("result")
+    if not isinstance(record, dict):
+        return None, "GetEvidence returned an invalid evidence record"
+    return record, None
+
+
+def _ledger_custody_events(
+    evidence_ids: list[str],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    try:
+        client = _available_client("Org2MSP")
+    except RuntimeError as error:
+        return [], [str(error)]
+
+    labels = {
+        "REGISTERED": "Registered",
+        "TRANSFERRED_TO_LAB": "Transferred to lab",
+        "RECEIVED_BY_FORENSICS": "Received by forensics",
+        "VERIFICATION_VERIFIED": "Verification passed",
+        "VERIFICATION_TAMPER_DETECTED": "Tampering detected",
+    }
+    roles = {"Org1MSP": "police", "Org2MSP": "forensic"}
+    events: list[dict[str, Any]] = []
+    errors: list[str] = []
+    for evidence_id in evidence_ids:
+        result = client.query("GetCustodyHistory", evidence_id)
+        if result.get("state") == "NOT_ANCHORED":
+            continue
+        if not result.get("ok"):
+            errors.append(
+                f"{evidence_id}: {result.get('error', 'GetCustodyHistory failed')}"
+            )
+            continue
+        history = result.get("result")
+        if not isinstance(history, list):
+            errors.append(f"{evidence_id}: GetCustodyHistory returned invalid data")
+            continue
+        for event in history:
+            if not isinstance(event, dict):
+                errors.append(f"{evidence_id}: custody history contains an invalid event")
+                continue
+            event_type = str(event.get("event_type", "Unknown"))
+            events.append(
+                {
+                    **event,
+                    "event_type_label": labels.get(event_type, event_type),
+                    "user_name": event.get("user_id", "Unknown"),
+                    "user_role": roles.get(event.get("msp_id"), "unknown"),
+                }
+            )
+
+    events.sort(key=lambda event: (event.get("timestamp", ""), event.get("event_id", "")))
+    return events, errors
+
+
+def _ledger_evidence_records() -> tuple[list[dict[str, Any]], list[str], list[str]]:
+    try:
+        client = _available_client("Org2MSP")
+    except RuntimeError as error:
+        return [], [str(error)], []
+
+    records: list[dict[str, Any]] = []
+    errors: list[str] = []
+    pending_evidence_ids: list[str] = []
+    for local_evidence in _local_evidence_list():
+        evidence_id = local_evidence["evidence_id"]
+        record, error = _ledger_evidence_record(evidence_id, client)
+        if error:
+            errors.append(f"{evidence_id}: {error}")
+            continue
+        if record is None:
+            pending_evidence_ids.append(evidence_id)
+            continue
+        manifest_error = _ledger_manifest_error(record, evidence_id)
+        if manifest_error:
+            errors.append(f"{evidence_id}: {manifest_error}")
+            continue
+        source_hash, source_hash_origin = _source_sha256_fallback(
+            STORAGE_ROOT / evidence_id,
+            record,
+        )
+        history, history_error = _ledger_custody_events([evidence_id])
+        if history_error:
+            errors.extend(history_error)
+        registration_event = next(
+            (event for event in history if event.get("event_type") == "REGISTERED"),
+            {},
+        )
+        records.append(
+            {
+                **record,
+                "source_sha256_display": source_hash,
+                "source_sha256_origin": source_hash_origin,
+                "source_sha256_pending": source_hash is None,
+                "registration_timestamp": registration_event.get("timestamp", ""),
+            }
+        )
+    records.sort(key=lambda record: record.get("registration_timestamp", ""), reverse=True)
+    return records, errors, pending_evidence_ids
+
+
 def _segment_number(segment_id: str) -> int:
     match = re.fullmatch(r"S([1-9][0-9]*)", segment_id)
     return int(match.group(1)) if match else sys.maxsize
@@ -183,7 +675,6 @@ def _current_user():
     role_map = {
         "officer1": "police",
         "forensic1": "forensic",
-        "court1": "court",
         "admin1": "admin",
         "auditor1": "admin",
     }
@@ -193,7 +684,6 @@ def _current_user():
     names = {
         "police": "Police Investigator",
         "forensic": "Forensic Examiner",
-        "court": "Court Reviewer",
         "admin": "System Administrator",
     }
     return {
@@ -216,6 +706,7 @@ def _template_context(**values: Any):
         "recordings": [],
         "events": [],
         "blocks": [],
+        "ledger_errors": [],
         "integrity": {"valid": True, "total_blocks": 0},
         "users": [],
         "ledger_stats": {"height": 0},
@@ -252,15 +743,19 @@ def _local_evidence_list() -> list[dict[str, Any]]:
         modified = datetime.fromtimestamp(
             evidence_directory.stat().st_mtime, tz=timezone.utc
         ).isoformat()
+        timing = _local_video_timing(evidence_directory, segment_paths)
+        duration_sec = timing["duration_sec"]
         evidence_list.append(
             {
                 "evidence_id": evidence_directory.name,
                 "source_type": "upload",
                 "ccs_id": None,
                 "location": "Local evidence ingest",
-                "start_time": "00:00:00",
-                "end_time": "N/A",
-                "duration": len(segment_paths) * SEGMENT_SECONDS,
+                "start_time": timing["start_time"],
+                "end_time": timing["end_time"],
+                "duration": duration_sec or 0,
+                "duration_sec": duration_sec,
+                "duration_source": timing["duration_source"],
                 "segment_count": len(segment_paths),
                 "integrity_status": "UNVERIFIED",
                 "block_height": None,
@@ -292,14 +787,17 @@ def _evidence_detail(evidence_id: str) -> dict[str, Any]:
         if evidence_directory.is_dir()
         else datetime.now(timezone.utc).isoformat()
     )
+    timing = _local_video_timing(evidence_directory, segment_paths)
     evidence = {
         "evidence_id": evidence_id,
         "source_type": "upload",
         "ccs_id": None,
         "location": "Local evidence ingest",
-        "start_time": "00:00:00",
-        "end_time": "N/A",
-        "duration": len(segment_paths) * SEGMENT_SECONDS,
+        "start_time": timing["start_time"],
+        "end_time": timing["end_time"],
+        "duration": timing["duration_sec"] or 0,
+        "duration_sec": timing["duration_sec"],
+        "duration_source": timing["duration_source"],
         "segment_count": len(segment_paths),
         "integrity_status": "UNVERIFIED",
         "block_height": None,
@@ -309,14 +807,15 @@ def _evidence_detail(evidence_id: str) -> dict[str, Any]:
     }
     segments = []
     for number, path in enumerate(segment_paths, start=1):
+        segment_timing = timing["segment_timings"][number - 1]
         segments.append(
             {
                 "segment_id": f"S{number}",
                 "segment_label": f"S{number:03d}",
                 "segment_number": number,
-                "start_time": (number - 1) * SEGMENT_SECONDS,
-                "end_time": number * SEGMENT_SECONDS,
-                "duration": SEGMENT_SECONDS,
+                "start_time": segment_timing["start_time"],
+                "end_time": segment_timing["end_time"],
+                "duration": segment_timing["duration"],
                 "sha256_hash": _sha256_file(path),
                 "file_name": path.name,
                 "verification_status": "REGISTERED",
@@ -328,7 +827,17 @@ def _evidence_detail(evidence_id: str) -> dict[str, Any]:
         "block_hash": "",
         "previous_hash": "",
         "timestamp": "",
+        "registered": False,
+        "created_by": "",
+        "source_sha256": "",
+        "segment_count": 0,
     }
+    manifest = _read_ingest_manifest(evidence_directory) or {}
+    transaction_id = manifest.get("tx_id")
+    if isinstance(transaction_id, str) and re.fullmatch(
+        r"[0-9a-fA-F]{64}", transaction_id
+    ):
+        ledger_record["tx_id"] = transaction_id
     return {
         "evidence": evidence,
         "segments": segments,
@@ -374,12 +883,108 @@ def evidence_upload():
 @app.get("/evidence/<evidence_id>")
 def evidence_detail(evidence_id: str):
     context = _evidence_detail(evidence_id)
+    ledger_errors: list[str] = []
+    try:
+        client = _available_client("Org2MSP")
+    except RuntimeError as error:
+        ledger_errors.append(str(error))
+    else:
+        ledger_record, error = _ledger_evidence_record(evidence_id, client)
+        if error:
+            ledger_errors.append(error)
+        elif ledger_record is None:
+            context["ledger_record"]["state"] = "NOT_ANCHORED"
+        else:
+            context["ledger_record"].update(
+                {
+                    "registered": True,
+                    "created_by": ledger_record.get("created_by", ""),
+                    "source_sha256": ledger_record.get("source_sha256", ""),
+                    "segment_count": ledger_record.get("segment_count", 0),
+                }
+            )
+            events, event_errors = _ledger_custody_events([evidence_id])
+            context["custody_events"] = events
+            ledger_errors.extend(event_errors)
+            registration = next(
+                (event for event in events if event.get("event_type") == "REGISTERED"),
+                {},
+            )
+            context["ledger_record"]["timestamp"] = registration.get("timestamp", "")
+    context["ledger_errors"] = ledger_errors
     context.update(_template_context(**context))
     context["latest_verification"] = {
         "remarks": "",
         "tampered_segments": [],
     }
     return render_template("evidence_detail.html", **context)
+
+
+@app.post("/evidence/<evidence_id>/reanchor")
+def evidence_reanchor(evidence_id: str):
+    user = _current_user()
+    if user is None or user["role"] not in ("police", "admin"):
+        return _json_error("Only police or admin users may retry evidence anchoring", 403)
+    try:
+        evidence_id = _validate_evidence_id(evidence_id)
+    except ValueError as error:
+        return _json_error(str(error), 400)
+
+    evidence_directory = STORAGE_ROOT / evidence_id
+    if not evidence_directory.is_dir():
+        return _json_error("No local evidence folder exists for this ID", 404)
+
+    try:
+        reader = _available_client("Org2MSP")
+    except RuntimeError as error:
+        return _json_error(str(error), 503)
+    existing_record, query_error = _ledger_evidence_record(evidence_id, reader)
+    if query_error:
+        return _json_error(query_error, 503)
+    if existing_record is not None:
+        return _json_error("Evidence is already anchored on Fabric", 409)
+
+    try:
+        payload, manifest = _build_reanchor_manifest(evidence_id, evidence_directory)
+    except (OSError, ValueError) as error:
+        return _json_error(f"Could not rebuild local evidence manifest: {error}", 422)
+
+    manifest_path = evidence_directory / "manifest.json"
+    try:
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    except OSError as error:
+        return _json_error(f"Could not save rebuilt evidence manifest: {error}", 500)
+
+    try:
+        writer = _available_client("Org1MSP")
+    except RuntimeError as error:
+        return _json_error(str(error), 503)
+    result = writer.invoke("RegisterEvidence", payload)
+    if not result.get("ok"):
+        return _json_error(
+            result.get("error", "RegisterEvidence failed"),
+            502,
+            evidence_id=evidence_id,
+            tx_id=result.get("tx_id"),
+        )
+
+    transaction_id = result.get("tx_id")
+    if isinstance(transaction_id, str) and SHA256_PATTERN.fullmatch(transaction_id):
+        manifest["tx_id"] = transaction_id
+        try:
+            manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        except OSError as error:
+            return _json_error(
+                f"Evidence was registered on Fabric, but its transaction ID could "
+                f"not be saved locally: {error}",
+                500,
+                evidence_id=evidence_id,
+                tx_id=transaction_id,
+                ledger_status="ANCHORED",
+            )
+
+    flash(f"Evidence {evidence_id} was re-anchored successfully.", "success")
+    return redirect(url_for("blockchain_records", u=request.args.get("u")))
 
 
 @app.get("/evidence/<evidence_id>/verify")
@@ -497,25 +1102,43 @@ def verify(evidence_id: str | None = None):
 @app.get("/custody")
 @app.get("/evidence/<evidence_id>/custody")
 def custody(evidence_id: str | None = None):
+    evidence_id = evidence_id or request.args.get("evidence_id")
     if evidence_id:
+        try:
+            evidence_id = _validate_evidence_id(evidence_id)
+        except ValueError as error:
+            return _json_error(str(error), 400)
         detail = _evidence_detail(evidence_id)
+        events, ledger_errors = _ledger_custody_events([evidence_id])
         context = _template_context(
             evidence=detail["evidence"],
             ledger_record=detail["ledger_record"],
-            events=[],
+            events=events,
+            ledger_errors=ledger_errors,
         )
     else:
-        context = _template_context(evidence=None, events=[], ledger_record={})
+        evidence_ids = [
+            evidence["evidence_id"] for evidence in _local_evidence_list()
+        ]
+        events, ledger_errors = _ledger_custody_events(evidence_ids)
+        context = _template_context(
+            evidence=None,
+            events=events,
+            ledger_record={},
+            ledger_errors=ledger_errors,
+        )
     return render_template("custody.html", **context)
 
 
 @app.get("/blockchain/records")
 def blockchain_records():
+    records, ledger_errors, pending_evidence_ids = _ledger_evidence_records()
     return render_template(
         "blockchain_records.html",
         **_template_context(
-            blocks=[],
-            integrity={"valid": True, "total_blocks": 0},
+            records=records,
+            ledger_errors=ledger_errors,
+            pending_evidence_ids=pending_evidence_ids,
         ),
     )
 
@@ -663,6 +1286,11 @@ def police_upload():
         if request.mimetype == "multipart/form-data"
         else request.args.get("evidence_id") or request.headers.get("X-Evidence-ID")
     )
+    evidence_id_value = evidence_id_value.strip() if evidence_id_value else ""
+    if not evidence_id_value:
+        evidence_id_value = (
+            f"ev_{datetime.now(timezone.utc):%Y%m%dT%H%M%S}_{uuid.uuid4().hex[:12]}"
+        )
     try:
         evidence_id = _validate_evidence_id(evidence_id_value)
     except ValueError as error:
@@ -705,8 +1333,10 @@ def police_upload():
                 raise ValueError("The uploaded video is empty")
             source_hash = _sha256_file(source)
             generated_segments = _segment_video(source, work_directory)
+            timing = _resolve_video_timing(source, generated_segments)
             segments = []
             for number, segment_path in enumerate(generated_segments, start=1):
+                segment_timing = timing["segment_timings"][number - 1]
                 final_path = evidence_directory / segment_path.name
                 segment_path.replace(final_path)
                 segments.append(
@@ -714,8 +1344,7 @@ def police_upload():
                         "segment_id": f"S{number}",
                         "segment_number": number,
                         "sha256_hash": _sha256_file(final_path),
-                        "start_time": (number - 1) * SEGMENT_SECONDS,
-                        "duration": SEGMENT_SECONDS,
+                        **segment_timing,
                     }
                 )
     except (OSError, RuntimeError, ValueError) as error:
@@ -736,9 +1365,31 @@ def police_upload():
             "file_name": Path(upload.filename).name if upload and upload.filename else "video",
             "content_type": upload.mimetype if upload else request.mimetype,
         },
+        "duration_sec": timing["duration_sec"],
+        "duration": timing["duration_sec"],
+        "duration_source": timing["duration_source"],
+        "start_time": timing["start_time"],
+        "end_time": timing["end_time"],
+        "start_time_sec": timing["start_time_sec"],
+        "end_time_sec": timing["end_time_sec"],
         "segment_count": len(segments),
         "segments": segments,
     }
+    manifest = {**payload, "segment_timings": timing["segment_timings"]}
+    manifest_path = evidence_directory / "manifest.json"
+    try:
+        manifest_path.write_text(
+            json.dumps(manifest, indent=2),
+            encoding="utf-8",
+        )
+    except OSError as error:
+        return _json_error(
+            f"Could not save evidence timing manifest: {error}",
+            500,
+            evidence_id=evidence_id,
+            segments=segments,
+        )
+
     result = client.invoke("RegisterEvidence", payload)
     if not result.get("ok"):
         return _json_error(
@@ -747,6 +1398,39 @@ def police_upload():
             evidence_id=evidence_id,
             segments=segments,
             tx_id=result.get("tx_id"),
+        )
+
+    transaction_id = result.get("tx_id")
+    if isinstance(transaction_id, str) and re.fullmatch(
+        r"[0-9a-fA-F]{64}", transaction_id
+    ):
+        manifest["tx_id"] = transaction_id
+        try:
+            manifest_path.write_text(
+                json.dumps(manifest, indent=2),
+                encoding="utf-8",
+            )
+        except OSError as error:
+            return _json_error(
+                f"Evidence was registered on Fabric, but its transaction ID could "
+                f"not be saved locally: {error}",
+                500,
+                evidence_id=evidence_id,
+                tx_id=transaction_id,
+                ledger_status="ANCHORED",
+            )
+
+    if request.path != "/api/police/upload":
+        flash(
+            f"Evidence {evidence_id} was ingested and registered successfully.",
+            "success",
+        )
+        return redirect(
+            url_for(
+                "evidence_detail",
+                evidence_id=evidence_id,
+                u=request.args.get("u"),
+            )
         )
 
     return jsonify(
@@ -771,6 +1455,14 @@ def forensic_verify(evidence_id: str):
         return _json_error(str(error), 503)
 
     result = client.query("GetVerificationData", evidence_id)
+    if result.get("state") == "NOT_ANCHORED":
+        return _json_error(
+            result.get("error", "Evidence is not anchored yet"),
+            404,
+            evidence_id=evidence_id,
+            status="NOT_ANCHORED",
+            state="PENDING",
+        )
     if not result.get("ok"):
         return _json_error(
             result.get("error", "GetVerificationData failed"),
